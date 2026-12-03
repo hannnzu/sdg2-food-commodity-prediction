@@ -1,0 +1,30 @@
+{
+  "model": "Ridge",
+  "target": "selisih",
+  "alpha": 10000.0,
+  "l1_ratio": null,
+  "cv_MAE": 692.5254464801507,
+  "metrik_val": {
+    "MAE": 1119.2312863002762,
+    "RMSE": 2456.648389525516,
+    "MAPE_%": 1.9698263901067967
+  },
+  "seed": 42,
+  "n_splits_cv": 5,
+  "fitur": [
+    "harga_t",
+    "lag_1",
+    "lag_2",
+    "lag_7",
+    "roll_mean_7",
+    "roll_std_7",
+    "roll_mean_14",
+    "roll_std_14",
+    "selisih_1",
+    "dow",
+    "month",
+    "month_sin",
+    "month_cos",
+    "dekat_hari_raya"
+  ]
+}
