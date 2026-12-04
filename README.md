@@ -1,22 +1,22 @@
 # Prediksi Harga Harian Komoditas Pangan Strategis dengan Machine Learning
 
-Proyek ML berbasis **SDG 2 (Tanpa Kelaparan)**, **Target 2.c**: memperkirakan harga eceran harian komoditas pangan strategis (cabai rawit merah, cadangan beras medium) dari data historis, dengan tiga model: baseline, advanced, dan deep learning.
+Proyek ML berbasis **SDG 2 (Tanpa Kelaparan)**, **Target 2.c**: memperkirakan harga eceran harian komoditas pangan strategis (cabai rawit merah) dari data historis, dengan tiga model: baseline, advanced, dan deep learning.
 
-> **Status:** Minggu 2 [L] Data Understanding & Data Preparation (Selesai).
-> Dataset telah dicek, dibersihkan (anti-leakage), dan dibagi secara kronologis (Train/Val/Test).
+> **Status:** Minggu 4 [M → O] Model Design & Optimization (Sedang Berjalan).
+> Data preparation (Minggu 2) selesai. Model 1 (Ridge) dan Model 2 (XGBoost) sudah didesain dan di-*tuning*. Model 3 (LSTM) baru versi awal (v0). Evaluasi di test set belum dilakukan.
 
 ## Informasi Proyek
 
 | Komponen | Isian |
 |---|---|
-| Nama / NIM | Muhammad Raufa Hafid Widodo/244311052 & Raihan Firdaus Alfaritsi/244311055 |
+| Nama / NIM | Muhammad Raufa Hafid Widodo / 244311052 & Raihan Firdaus Alfaritsi / 244311055 |
 | Program Studi | D4 - TRPL |
-| Mata Kuliah |  Data Science  |
-| Dosen Pengampu | Gus Nanang Syaifuddiin  |
+| Mata Kuliah | Data Science |
+| Dosen Pengampu | Gus Nanang Syaifuddiin |
 | Tahun Akademik | 2026/2027 |
 | SDG | SDG 2: Tanpa Kelaparan |
 | Target SDG | Target 2.c (indikator 2.c.1: indikator anomali harga pangan) |
-| Link Proposal | [ [...](https://docs.google.com/document/d/1CpmrUSJtKF-bzT2bKn79GwzQz6rLENhJYhV4S2uIjug/edit?tab=t.3chb62tavuk4#heading=h.h8q3abq7kmms) ] |
+| Link Proposal | [Proposal proyek (Google Docs)](https://docs.google.com/document/d/1CpmrUSJtKF-bzT2bKn79GwzQz6rLENhJYhV4S2uIjug/edit?tab=t.3chb62tavuk4#heading=h.h8q3abq7kmms) |
 | Link Video Pembahasan | [ ... ] |
 
 ## 1. Ringkasan
@@ -24,6 +24,8 @@ Proyek ML berbasis **SDG 2 (Tanpa Kelaparan)**, **Target 2.c**: memperkirakan ha
 Harga pangan seperti cabai dan beras sering berubah tajam akibat musim, cuaca, dan distribusi. Proyek ini membangun model forecasting time series untuk memperkirakan **harga hari berikutnya**, lalu membandingkan tiga pendekatan model dengan protokol evaluasi yang ketat (split kronologis, tanpa data leakage, test set dipakai sekali).
 
 Hasil model diposisikan sebagai **perkiraan**, bukan kepastian, sehingga dapat membantu informasi pasar jangka pendek bagi konsumen, pedagang, dan pemerintah daerah.
+
+**Temuan sementara (validation set, test set belum dibuka):** karena harga sangat persisten (autokorelasi lag 1 = 0,995), prediksi naif (harga kemarin) sulit dikalahkan. Hanya XGBoost dengan target `selisih` yang unggul tipis atas naif pada MAE. Lihat Bab 8.
 
 ## 2. Keterkaitan dengan SDGs
 
@@ -43,14 +45,16 @@ Hasil model diposisikan sebagai **perkiraan**, bukan kepastian, sehingga dapat m
 | **Objective** | Meminimalkan MSE. Metrik utama: MAE. Pelengkap: RMSE dan MAPE. Pembanding: prediksi naif (harga kemarin) |
 | **Data** | Time series harian dari PIHPS Nasional & Open-Meteo Weather API: 1.504 hari kalender kontinu (1 Januari 2022 s.d. 12 Februari 2026), difokuskan pada 6 provinsi di Pulau Jawa (Banten, DKI Jakarta, Jawa Barat, Jawa Tengah, DI Yogyakarta, Jawa Timur) dengan target harga agregat rata-rata Jawa. Data berurutan waktu dan non-i.i.d. |
 
+> Catatan cakupan: komoditas yang dimodelkan saat ini adalah **cabai rawit merah**. Cadangan beras medium tidak termasuk dalam pipeline yang sudah dikerjakan.
+
 ## 4. Dataset
 
 | Sumber | Tautan | Catatan |
 |---|---|---|
 | PIHPS Nasional (Bank Indonesia) | https://www.bi.go.id/hargapangan | Sumber resmi harga pangan strategis. Pencacahan pada hari kerja, jadi akhir pekan kosong |
-| Open-Meteo Weather API | https://open-meteo.com | Data temperatur harian rata-rata (°C) untuk 6 provinsi di Pulau Jawa periode 2022–2026 |
-| WFP Indonesia Food Prices (HDX) | https://data.humdata.org/dataset/wfp-food-prices-for-indonesia | CSV, periode 2007 sampai Mei 2024, sumber BPS dan PIHPS. Cek granularitas harian atau bulanan |
-| Kaggle | [https://data.humdata.org/dataset/wfp-food-prices-for-indonesia](https://www.kaggle.com/datasets/muhyusuf1112/indonesia-commodity-price-based-piphs-source) | CSV, harga ritel harian dari 10 komoditas pangan strategis di 34 provinsi di Indonesia , yang diambil dari Pusat Informasi Harga Pangan Strategis (PIHPS) Bank Indonesia - Pusat Informasi Harga Pangan Strategis Nasional resmi. Mencakup periode 1 Januari 2022 hingga 12 Februari 2026 (~1.460 hari), dataset ini menyediakan lebih dari 500.000 titik data untuk ketahanan pangan, analisis inflasi, dan penelitian ekonomi. |
+| Open-Meteo Weather API | https://open-meteo.com | Data temperatur harian rata-rata (°C) untuk 6 provinsi di Pulau Jawa periode 2022–2026. Diambil lewat `src/data_loader.py` |
+| Kaggle: Indonesia Commodity Price (PIHPS) | https://www.kaggle.com/datasets/muhyusuf1112/indonesia-commodity-price-based-piphs-source | CSV, harga ritel harian 10 komoditas pangan strategis di 34 provinsi, bersumber dari PIHPS Bank Indonesia. Periode 1 Januari 2022 s.d. 12 Februari 2026 (~1.460 hari), lebih dari 500.000 titik data. **Sumber utama proyek ini** |
+| WFP Indonesia Food Prices (HDX) | https://data.humdata.org/dataset/wfp-food-prices-for-indonesia | CSV, periode 2007 sampai Mei 2024, sumber BPS dan PIHPS. Dipertimbangkan sebagai pembanding, tidak dipakai dalam pipeline |
 
 Dataset **tidak diunggah** ke repository (lihat `.gitignore`). Unduh sendiri dan simpan di `data/raw/`.
 
@@ -70,26 +74,26 @@ print(df.head())
 # print(df.isna().sum())
 ```
 
-## 5. Rencana Tiga Model
+## 5. Rencana dan Status Tiga Model
 
-| Model | Pilihan | Alasan awal |
-|---|---|---|
-| 1. Baseline | Linear Regression pada lag harga (1, 2, 7 hari). Pembanding: prediksi naif | Sederhana dan mudah dijelaskan |
-| 2. Advanced | XGBoost pada lag, statistik bergulir, hari dalam minggu, dan bulan | Menangkap hubungan non-linear dan musiman dari fitur tabular |
-| 3. Deep learning | LSTM pada jendela 14 sampai 30 hari, minimal 10 epoch | Mempelajari ketergantungan sekuensial tanpa fitur lag manual |
+| Model | Pilihan | Alasan awal | Status |
+|---|---|---|---|
+| 1. Baseline | Linear Regression, Ridge, dan ElasticNet pada lag harga dan fitur turunan. Pembanding: prediksi naif | Sederhana dan mudah dijelaskan | Didesain dan di-*tuning* (Minggu 3–4) |
+| 2. Advanced | XGBoost pada lag, statistik bergulir, hari dalam minggu, dan bulan | Menangkap hubungan non-linear dan musiman dari fitur tabular | Didesain dan di-*tuning* dengan `RandomizedSearchCV` (Minggu 3–4) |
+| 3. Deep learning | LSTM pada jendela 14 hari, minimal 10 epoch | Mempelajari ketergantungan sekuensial tanpa fitur lag manual | Versi awal (v0) berjalan. Tuning dan training final belum dikerjakan |
 
 ## 6. Alur Lifecycle (L-M-O-P)
 
-- **[L] Learning Problem:** rumusan masalah, dataset, EDA, data preparation.
-- **[M] Model:** desain baseline, XGBoost, dan LSTM beserta hypothesis space dan inductive bias.
-- **[O] Optimization:** tuning, early stopping, validasi walk-forward, diagnosis training.
-- **[P] Performance:** evaluasi di test set, perbandingan model, analisis kesalahan, iterasi.
+- **[L] Learning Problem:** rumusan masalah, dataset, EDA, data preparation. *(selesai)*
+- **[M] Model:** desain baseline, XGBoost, dan LSTM beserta hypothesis space dan inductive bias. *(baseline dan XGBoost selesai, LSTM v0)*
+- **[O] Optimization:** tuning, early stopping, validasi walk-forward, diagnosis training. *(tuning baseline dan XGBoost selesai, LSTM belum)*
+- **[P] Performance:** evaluasi di test set, perbandingan model, analisis kesalahan, iterasi. *(belum dimulai)*
 
-## 7. Penjelasan Notebook (01 – 03)
+## 7. Penjelasan Notebook (01 – 05)
 
 ### 7.1 `01_learning_problem_eda.ipynb` — Learning Problem, Audit Data & Splitting (`[L]`)
 - **PIC:** Raihan Firdaus Alfaritsi (NIM: 244311055) · **Partner:** Muhammad Raufa Hafid Widodo (NIM: 244311052)
-- **Fokus & Cakupan:** Merumuskan *learning problem* regresi deret waktu 1 langkah ke depan ($t+1$) untuk harga eceran harian cabai rawit merah agregat 6 provinsi di Pulau Jawa (Banten, DKI Jakarta, Jawa Barat, Jawa Tengah, DI Yogyakarta, Jawa Timur) dengan metrik utama **MAE**, pelengkap **RMSE** & **MAPE**, serta pembanding prediksi naif ($\hat{y}_{t+1} = y_t$).
+- **Fokus & Cakupan:** Merumuskan *learning problem* regresi deret waktu 1 langkah ke depan ($t+1$) untuk harga eceran harian cabai rawit merah agregat 6 provinsi di Pulau Jawa dengan metrik utama **MAE**, pelengkap **RMSE** & **MAPE**, serta pembanding prediksi naif ($\hat{y}_{t+1} = y_t$).
 - **Audit Data Mentah:**
   - Data harga PIHPS (`final_komoditas_tradisional_cabai_rawit_2022_2026.csv`, 1.417 observasi) dan data suhu Open-Meteo (`weather_openmeteo_jawa_2022_2026.csv`, 1.504 hari kalender) rentang `2022-01-01` s.d. `2026-02-12`.
   - **Duplikasi & Gap:** 0 tanggal ganda; ditemukan 87 hari tanpa pencatatan harga (5,78% dari 1.504 hari), terdiri dari 82 hari akhir pekan dan 5 hari libur kerja/nasional.
@@ -107,27 +111,83 @@ print(df.head())
   - **Autokorelasi (ACF):** Lag 1 = `0,995`, Lag 2 = `0,987`, Lag 7 = `0,921`, Lag 14 = `0,779`, Lag 30 = `0,387` — memvalidasi kuatnya persistensi harga dan pemilihan fitur lag serta *rolling window*.
   - **Lonjakan Harian:** Ditemukan 25 lonjakan perubahan harian (> 3 simpangan baku), dengan 3 di antaranya berada dalam jarak ≤ 7 hari dari hari raya.
 - **Feature Engineering (`HORIZON = 1`):**
-  - Membentuk 14 fitur yang seluruhnya hanya memakai informasi hingga hari $t$: `harga_t`, `lag_1`, `lag_2`, `lag_7`, `roll_mean_7`, `roll_std_7`, `roll_mean_14`, `roll_std_14`, `selisih_1`, `dow`, `month`, `month_sin`, `month_cos`, dan indikator biner `dekat_hari_raya` (jarak ≤ 7 hari dari Idul Fitri, Tahun Baru, dan Natal).
+  - Membentuk 14 fitur yang seluruhnya hanya memakai informasi hingga hari $t$: `harga_t`, `lag_1`, `lag_2`, `lag_7`, `roll_mean_7`, `roll_std_7`, `roll_mean_14`, `roll_std_14`, `selisih_1`, `dow`, `month`, `month_sin`, `month_cos`, dan indikator biner `dekat_hari_raya` (jarak ≤ 7 hari dari Idul Fitri, Tahun Baru, dan Natal). Logika fitur dimodularkan di `src/features.py`.
   - Membuang 14 baris *warm-up* akibat lag/rolling dan mengelompokkan `split` berdasarkan `target_date` ($t+1$), menghasilkan 1.039 sampel tabular latih dan 226 sampel tabular validasi.
 - **Transformasi & Verifikasi:**
   - Menyimpan data tanpa *scaling* (`features_train.csv`, `features_val.csv`) untuk model berbasis pohon, serta data hasil `MinMaxScaler` yang di-*fit* hanya pada data latih (`x_scaler.joblib`, `y_scaler.joblib`, `features_scaled_train.csv`, `features_scaled_val.csv`) untuk model linear dan LSTM.
   - Membentuk tensor 3D *sliding window* LSTM (`WINDOW = 14`, fitur `harga_t`) dengan dimensi `X_train` `(1026, 14, 1)` dan `X_val` `(226, 14, 1)` pada `lstm_windows_W14.npz`.
   - Seluruh 5 uji *anti-leakage* lulus dan jumlah sampel tiap split dicatat di `reports/sample_counts_hafid.csv`.
 
-### 7.3 `03_model_design_baseline_ml.ipynb` — Model 1 Baseline (`[M]`)
+### 7.3 `03_model_design_baseline_ml.ipynb` — Model 1 Baseline: Desain (`[M]`)
 - **Cakupan:** Desain dan evaluasi awal **Model 1 (Baseline)** (Bab 6.1.1 – 6.1.5) tanpa menyentuh test set.
 - **Data & Model:** Menggunakan fitur ber-scaling (`features_scaled_train.csv` & `features_scaled_val.csv`) dengan target `y` dan `harga_t` dalam satuan asli (Rp/kg). Membandingkan **Linear Regression** dan **Ridge Regression** (regularisasi L2 dengan `ALPHA_GRID = [0.001, 0.01, 0.1, 1, 10, 100, 1000]`) terhadap pembanding **Naif** (`harga_t`).
 - **Formulasi Target (`level` vs `selisih`):** Karena autokorelasi harga sangat tinggi (lag 1 ≈ `0,995`), selain memprediksi harga langsung (`level`), diuji pula prediksi perubahan harian (`selisih = y - harga_t`, lalu direkonstruksi menjadi `harga_t + prediksi`) agar model tidak sekadar meniru harga hari ini.
-- **Seleksi & Evaluasi:** Pemilihan `alpha` dan konfigurasi terbaik dilakukan melalui `TimeSeriesSplit(n_splits=5)` pada **data latih saja** (berdasarkan rata-rata `cv_MAE`), lalu model terpilih dilatih ulang pada seluruh data latih dan dievaluasi sekali di *validation set* (MAE, RMSE, MAPE).
-- **Diagnostik & Artefak:** Menganalisis penyusutan koefisien akibat multikolinearitas fitur lag/rolling, memvisualisasikan kurva `alpha` vs `cv_MAE` (`baseline_alpha_cv.png`) serta prediksi vs aktual (`baseline_val_prediksi.png`), mengaudit 10 galat terbesar, dan menyimpan hasil ke `models/model1_baseline.joblib`, `reports/pred_val_model1.csv`, `reports/val_scores_baseline.csv`, serta `reports/model1_config.json`.
+- **Seleksi & Evaluasi:** Pemilihan `alpha` dan konfigurasi terbaik melalui `TimeSeriesSplit(n_splits=5)` pada **data latih saja** (berdasarkan rata-rata `cv_MAE`), lalu model terpilih dilatih ulang pada seluruh data latih dan dievaluasi sekali di *validation set* (MAE, RMSE, MAPE).
+- **Diagnostik & Artefak:** Menganalisis penyusutan koefisien akibat multikolinearitas fitur lag/rolling, memvisualisasikan kurva `alpha` vs `cv_MAE` serta prediksi vs aktual, mengaudit 10 galat terbesar, dan menyimpan hasil ke `models/model1_baseline.joblib`, `reports/pred_val_model1.csv`, `reports/val_scores_baseline.csv`, serta `reports/model1_config.json`.
 
-### 7.4 `03_model_design_advanced_ml.ipynb` — Model 2 Advanced: XGBoost (`[M]`)
+### 7.4 `03_model_design_advanced_ml.ipynb` — Model 2 Advanced: XGBoost, Desain (`[M]`)
 - **Cakupan:** Desain, pelatihan awal, dan perbandingan awal **Model 2 (Advanced)** (Bab 6.2.1 – 6.2.3) terhadap Model 1 Baseline pada *validation set* (test set tetap tidak dimuat).
 - **Data & Arsitektur:** Menggunakan tabel fitur **tanpa scaling** (`features_train.csv` & `features_val.csv`) karena pohon keputusan invarian terhadap transformasi monotonik dan menjaga interpretabilitas *threshold* dalam satuan Rp/kg. Model yang digunakan adalah **XGBoost Regressor** (*Gradient Boosted Decision Trees*) dengan parameter awal `n_estimators=200`, `learning_rate=0.05`, `max_depth=4`, `subsample=0.8`, `colsample_bytree=0.8`, dan `reg_lambda=1.0`.
 - **Hypothesis Space & Formulasi Target:** Menguji `XGBoost (level)` dan `XGBoost (selisih)` dengan `TimeSeriesSplit(n_splits=5)` pada data latih. Pengujian target `selisih` krusial karena prediksi pohon bersifat *piecewise-constant* dan tidak dapat mengekstrapolasi di luar rentang harga pada data latih.
-- **Analisis & Perbandingan Awal:** Mengevaluasi indikasi *overfitting* melalui rasio `Val MAE / Train MAE` (sebagai dasar *hyperparameter tuning* pada tahap `[O]` Minggu 4), memetakan *gain-based feature importance* (`advanced_feature_importance.png`), mengaudit 10 galat terbesar (`advanced_val_prediksi.png`), membandingkan performa terhadap Naif dan Model 1 Baseline (`perbandingan_model1_vs_model2.png`), serta menyimpan keluaran ke `models/model2_advanced.joblib`, `reports/pred_val_model2.csv`, `reports/val_scores_advanced.csv`, dan `reports/model2_config.json`.
+- **Analisis & Perbandingan Awal:** Mengevaluasi indikasi *overfitting* melalui rasio `Val MAE / Train MAE`, memetakan *gain-based feature importance*, mengaudit 10 galat terbesar, membandingkan performa terhadap Naif dan Model 1 Baseline, serta menyimpan keluaran ke `models/model2_advanced.joblib`, `reports/pred_val_model2.csv`, `reports/val_scores_advanced.csv`, dan `reports/model2_config.json`.
 
-## 8. Struktur Repository
+### 7.5 `04_tuning_baseline_ml.ipynb` — Tuning Model 1 Baseline (`[M → O]`, Minggu 4)
+- **Cakupan:** Melengkapi Bab 6.1.4 dengan tuning yang lebih lengkap dan mencatat skor **sebelum vs sesudah tuning**. Test set tidak dimuat.
+- **Search Space:** target `level` dan `selisih`; Ridge dengan 15 nilai `alpha` logaritmik (0,001 s.d. 10.000); ElasticNet dengan 11 nilai `alpha` (0,01 s.d. 1.000) dan `l1_ratio` ∈ {0,1; 0,5; 0,9}.
+- **Metode:** *grid search* dengan `TimeSeriesSplit(n_splits=5)` pada data latih. Skor lipatan dihitung dalam Rp/kg agar target `level` dan `selisih` dapat dibandingkan secara adil.
+- **Konfigurasi terbaik:** **Ridge, target `selisih`, `alpha = 10.000`** (`cv_MAE` = 692,53). Sebagian besar kombinasi `selisih` (Ridge maupun ElasticNet) memiliki `cv_MAE` hampir identik (sekitar 692,5–692,6).
+- **Kontrol overfitting:** regularisasi `alpha`; selisih MAE latih vs validation dicatat di notebook.
+- **Artefak:** `reports/tuning_baseline_cv_search.csv`, `reports/tuning_baseline_results.csv`, `reports/model1_tuned_config.json`.
+
+### 7.6 `04_tuning_advanced_ml.ipynb` — Tuning & Kontrol Overfitting Model 2 XGBoost (`[O]`, Minggu 4)
+- **PIC:** Raihan Firdaus Alfaritsi
+- **Cakupan:** Bab 6.2.4 (tuning) dan 6.2.5 (kontrol overfitting). Test set tidak dimuat.
+- **Search Space (`RandomizedSearchCV` + `TimeSeriesSplit`):** `n_estimators` {100, 200, 300, 500}, `learning_rate` {0,01; 0,03; 0,05; 0,1}, `max_depth` {2–6}, `min_child_weight` {1, 3, 5, 10}, `subsample` & `colsample_bytree` {0,6; 0,8; 1,0}, `gamma` {0; 0,1; 0,5}, `reg_alpha` {0; 0,1; 1; 10}, `reg_lambda` {0,5; 1; 5; 10}. Dijalankan untuk target `level` dan `selisih`.
+- **Konfigurasi terbaik (target `selisih`):** `n_estimators=100`, `learning_rate=0.01`, `max_depth=3`, `min_child_weight=3`, `subsample=0.6`, `colsample_bytree=1.0`, `gamma=0.5`, `reg_alpha=0.1`, `reg_lambda=1.0` (`cv_MAE` = 683,76 Rp/kg).
+- **Kontrol overfitting:** pembatasan struktur pohon, regularisasi bobot daun (L1/L2), subsampling baris dan kolom, serta *shrinkage* dengan pemantauan kurva train vs CV per iterasi boosting.
+- **Artefak:** `models/model2_advanced_tuned.joblib`, `reports/pred_val_model2_tuned.csv`, `reports/val_scores_advanced_tuned.csv`, `reports/model2_tuned_config.json`.
+
+### 7.7 `04_deep_learning_design.ipynb` — Model 3 LSTM, Desain & Training Awal (`[M → O]`, Minggu 4)
+- **Cakupan:** Bab 6.3.1 – 6.3.3 dan 6.3.5. Versi awal untuk memastikan model berjalan *end-to-end* dan loss menurun. Test set tidak dimuat.
+- **Alasan memilih LSTM:** data harian berurutan dengan autokorelasi yang menurun perlahan (≈ 0,92 pada lag 7 dan ≈ 0,78 pada lag 14). Alternatif yang dipertimbangkan: MLP pada fitur lag dan CNN 1D.
+- **Arsitektur:** Input `(14, 1)` → LSTM 32 unit → Dropout 0,2 → Dense 16 (ReLU) → Dense 1. Total **4.897 parameter**. Optimizer lr = 0,001, batch 32, 20 epoch, seed 42.
+- **Preprocessing DL:** MinMax di-*fit* hanya pada data latih, tanpa augmentasi (menjaga urutan waktu), sampel jendela diacak saat training sedangkan validation tetap berurutan.
+- **Sanity check:** uji hafal batch kecil (64 sampel) dan pemeriksaan loss menurun.
+- **Artefak:** `reports/model3_summary.txt`, `reports/model3_v0_config.json`, `reports/dl_v0_history.csv`, `reports/pred_val_model3_v0.csv`.
+
+### 7.8 `04_deep_learning_optimization.ipynb` — Tuning LSTM (`[O]`) — *belum dikerjakan*
+Masih berupa kerangka kosong. Rencana: tuning (learning rate, jumlah unit, dropout, panjang jendela), *early stopping*, diagnosis kurva loss, dan training final.
+
+### 7.9 `05_evaluation_comparison.ipynb` — Evaluasi & Perbandingan (`[P]`) — *belum dikerjakan*
+Masih berupa kerangka kosong. Rencana: evaluasi sekali di test set, perbandingan tiga model terhadap naif, analisis kesalahan (termasuk periode hari raya), dan laporan performa per periode.
+
+### 7.10 Modul `src/`
+| File | Isi |
+|---|---|
+| `src/data_loader.py` | Memuat dan membersihkan data harga serta cuaca (termasuk pengambilan Open-Meteo), dan split kronologis |
+| `src/features.py` | Kalender hari raya, indikator `dekat_hari_raya`, dan pembentukan fitur supervised tanpa leakage (`build_supervised`) |
+
+## 8. Hasil Sementara (Validation Set)
+
+Seluruh angka di bawah dihitung pada **validation set** (226 hari, `2024-11-19` s.d. `2025-07-02`) dalam Rp/kg. **Test set belum dibuka.**
+
+| Model | MAE | RMSE | MAPE (%) |
+|---|---|---|---|
+| Naif (harga kemarin) | 1.114,01 | 2.456,75 | 1,96 |
+| Model 1: Ridge sebelum tuning (`alpha=1`, `level`) | 1.305,11 | 2.408,38 | 2,30 |
+| Model 1: Ridge sesudah tuning (`alpha=10.000`, `selisih`) | 1.119,23 | 2.456,65 | 1,97 |
+| Model 2: XGBoost awal (`selisih`) | 1.131,01 | 2.378,01 | 1,94 |
+| **Model 2: XGBoost tuned (`selisih`)** | **1.076,79** | **2.386,79** | **1,88** |
+| Model 3: LSTM v0 (belum di-tuning) | 2.981,81 | 4.001,10 | 4,90 |
+
+Pembacaan sementara:
+- **Formulasi `selisih` konsisten lebih baik daripada `level`** pada Model 1 maupun Model 2. Prediksi `level` cenderung hanya meniru `harga_t`, dan pohon tidak dapat mengekstrapolasi di luar rentang harga latih.
+- **XGBoost tuned (`selisih`) adalah satu-satunya model yang mengalahkan naif pada MAE**, dengan selisih sekitar 3,3% (1.076,79 vs 1.114,01). Selisih ini kecil, sehingga perlu dikonfirmasi lewat validasi walk-forward dan analisis per periode sebelum disimpulkan.
+- **Ridge tuned praktis setara dengan naif** (MAE sekitar 0,5% lebih tinggi). Tuning memperbaiki Ridge dibanding konfigurasi awal, tetapi belum melampaui naif.
+- **LSTM v0 masih jauh di bawah naif** (MAE sekitar 168% lebih tinggi). Ini versi awal tanpa tuning, jadi dijadikan titik awal perbaikan di tahap `[O]`.
+- Model yang unggul pada MAE tidak otomatis unggul pada RMSE. Lonjakan harga (hari raya, gangguan panen) tetap menjadi sumber galat terbesar dan akan dibahas di analisis kesalahan.
+
+## 9. Struktur Repository
 
 ```
 .
@@ -139,18 +199,31 @@ print(df.head())
 │   ├── 02_data_preparation.ipynb            # [L]
 │   ├── 03_model_design_baseline_ml.ipynb    # [M] Model 1 Baseline
 │   ├── 03_model_design_advanced_ml.ipynb    # [M] Model 2 Advanced (XGBoost)
-│   ├── 04_deep_learning_optimization.ipynb  # [M+O]
-│   └── 05_evaluation_comparison.ipynb       # [P]
-├── src/                     # script modular
+│   ├── 04_tuning_baseline_ml.ipynb          # [M→O] Tuning Model 1
+│   ├── 04_tuning_advanced_ml.ipynb          # [O] Tuning Model 2
+│   ├── 04_deep_learning_design.ipynb        # [M→O] Model 3 LSTM v0
+│   ├── 04_deep_learning_optimization.ipynb  # [O] Tuning LSTM (belum dikerjakan)
+│   └── 05_evaluation_comparison.ipynb       # [P] (belum dikerjakan)
+├── src/
+│   ├── data_loader.py       # loading, cleaning, split kronologis
+│   └── features.py          # fitur lag/rolling/kalender
 ├── models/                  # model tersimpan
 ├── reports/
-│   └── figures/
+│   ├── figures/
+│   ├── tuning_baseline_cv_search.csv
+│   ├── tuning_baseline_results.csv
+│   ├── model1_tuned_config.json
+│   ├── model3_v0_config.json
+│   ├── model3_summary.txt
+│   ├── dl_v0_history.csv
+│   ├── pred_val_model3_v0.csv
+│   └── sample_counts_hafid.csv
 ├── requirements.txt
 ├── .gitignore
 └── README.md
 ```
 
-## 9. Cara Menjalankan
+## 10. Cara Menjalankan
 
 1. Clone repository dan masuk ke foldernya.
 2. Buat environment dan pasang dependensi:
@@ -162,9 +235,9 @@ print(df.head())
    ```
 
 3. Unduh dataset ke `data/raw/` (lihat bagian 4).
-4. Jalankan notebook berurutan dari `01` sampai `05`. Notebook juga dapat dijalankan di Google Colab atau Kaggle.
+4. Jalankan notebook berurutan: `01` → `02` → `03` (baseline dan advanced) → `04` (tuning baseline, tuning advanced, LSTM design). Notebook `04_deep_learning_optimization` dan `05` masih kerangka. Notebook juga dapat dijalankan di Google Colab atau Kaggle (notebook akan mendeteksi Colab dan memakai `ROOT` yang sesuai).
 
-Library utama yang direncanakan: `numpy`, `pandas`, `scikit-learn`, `matplotlib`, `xgboost`, dan `tensorflow` atau `torch`. Versi persisnya dicatat di `requirements.txt` setelah environment final.
+Library utama: `numpy`, `pandas`, `requests`, `scikit-learn`, `matplotlib`, `seaborn`, `xgboost`, dan `tensorflow` (Keras). Versi persisnya dicatat di `requirements.txt` setelah environment final.
 
 **Reproducibility:**
 - Random seed 42 di semua library.
@@ -172,14 +245,14 @@ Library utama yang direncanakan: `numpy`, `pandas`, `scikit-learn`, `matplotlib`
 - Test set tidak dipakai saat training atau tuning.
 - Versi library tercatat.
 
-## 10. Pertimbangan Etika
+## 11. Pertimbangan Etika
 
-- **Salah prediksi** dapat memicu keputusan merugikan (penimbunan, panic buying), jadi hasil diposisikan sebagai perkiraan.
-- **Bias wilayah dan periode:** daerah atau periode dengan data sedikit bisa kurang terwakili. Laporkan performa per periode.
+- **Salah prediksi** dapat memicu keputusan merugikan (penimbunan, panic buying), jadi hasil diposisikan sebagai perkiraan. Keunggulan model atas prediksi naif saat ini masih tipis, sehingga hasil tidak boleh dibaca sebagai prediksi yang pasti.
+- **Bias wilayah dan periode:** daerah atau periode dengan data sedikit bisa kurang terwakili. Target adalah agregat 6 provinsi di Jawa sehingga tidak mewakili provinsi lain. Laporkan performa per periode.
 - **Lonjakan tak terduga** (cuaca ekstrem, kebijakan) sulit diprediksi dan akan dibahas dalam analisis kesalahan.
 - **Privasi:** data harga bersifat agregat, risiko privasi rendah.
 
-## 11. Status Pengerjaan
+## 12. Status Pengerjaan
 
 **Minggu 1 [L]**
 - [x] Target dan jenis tugas ML jelas
@@ -192,7 +265,7 @@ Library utama yang direncanakan: `numpy`, `pandas`, `scikit-learn`, `matplotlib`
 - [x] Repository dibuat dan dosen ditambahkan sebagai collaborator
 - [x] Ide, SDG, dan dataset disetujui dosen (Checkpoint 1)
 
-**Minggu 2 [L] (Saat Ini)**
+**Minggu 2 [L]**
 - [x] Informasi dataset (baris, kolom, tipe, ukuran, format) & deskripsi fitur (Bab 4.1–4.2)
 - [x] Analisis kondisi data: missing, duplikat, outlier, noise (Bab 4.3)
 - [x] EDA visualisasi tren, musiman, lonjakan hari raya (Bab 4.4)
@@ -203,13 +276,25 @@ Library utama yang direncanakan: `numpy`, `pandas`, `scikit-learn`, `matplotlib`
 - [x] Data balancing: justifikasi mengapa tidak diterapkan (Bab 5.5)
 - [x] Ringkasan Apa–Mengapa–Bagaimana (Bab 5.6)
 
+**Minggu 3 [M]**
+- [x] Model 1 Baseline: Linear Regression & Ridge, formulasi `level` vs `selisih` (Bab 6.1.1–6.1.5)
+- [x] Model 2 Advanced: XGBoost, hypothesis space, perbandingan awal (Bab 6.2.1–6.2.3)
+
+**Minggu 4 [M → O] (Saat Ini)**
+- [x] Tuning Model 1 dengan `TimeSeriesSplit`, skor sebelum vs sesudah tuning (Bab 6.1.4)
+- [x] Tuning Model 2 dengan `RandomizedSearchCV` + `TimeSeriesSplit`, kontrol overfitting (Bab 6.2.4–6.2.5)
+- [x] Model 3 LSTM: jenis, arsitektur, preprocessing DL, training awal 20 epoch (Bab 6.3.1–6.3.3, 6.3.5)
+- [ ] Mengisi semua catatan `[ ... ]` yang masih kosong di notebook 03, 04 tuning baseline, dan 04 DL design
+- [ ] Tuning LSTM (learning rate, unit, dropout, panjang jendela) dan *early stopping*
+- [ ] Validasi walk-forward untuk membandingkan model secara lebih kuat
+
 **Minggu berikutnya**
-- [ ] Baseline dan XGBoost
-- [ ] LSTM (minimal 10 epoch, plot loss)
-- [ ] Evaluasi dan perbandingan model
+- [ ] Training final LSTM (minimal 10 epoch, plot loss)
+- [ ] Evaluasi tiga model di test set (sekali) dan perbandingan dengan naif
+- [ ] Analisis kesalahan (periode hari raya, lonjakan) dan performa per periode
 - [ ] Laporan akhir dan video
 
-## 12. Referensi
+## 13. Referensi
 
 1. Amirudin, Prasetyo, S. A., & Triono, G. (2025). *[Judul lengkap, verifikasi dari dokumen asli]*. Universitas Budi Luhur.
 2. [Penulis]. (2026). *[Judul lengkap, verifikasi dari dokumen asli]*. Jurnal Informatika Terpadu, 12(1).
