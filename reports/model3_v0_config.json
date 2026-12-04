@@ -1,0 +1,17 @@
+{
+  "jenis": "LSTM",
+  "window": 14,
+  "units": 32,
+  "dense": 16,
+  "dropout": 0.2,
+  "lr": 0.001,
+  "batch": 32,
+  "epochs": 20,
+  "n_parameter": 4897,
+  "seed": 42,
+  "metrik_val": {
+    "MAE": 2981.81043798396,
+    "RMSE": 4001.0951949947275,
+    "MAPE_%": 4.904604249314413
+  }
+}
