@@ -163,10 +163,7 @@ print(df.head())
 - **Training final & Diagnosis:** Berjalan **50 epoch** (`best_epoch = 49`) dalam **34,42 detik** (`0,688 detik/epoch`) di **Google Colab (CPU)**. `val_MAE` turun **24,05%** dari `2.981,81` (`LSTM v0`) menjadi **2.264,66 Rp/kg** (`RMSE = 3.287,19 Rp/kg`, `MAPE = 4,04%`) dengan kurva loss & MAE yang konvergen mulus tanpa indikasi overfitting parah.
 - **Artefak:** `models/model3_lstm_best.keras`, `reports/model3_final_summary.txt`, `reports/dl_optimization_experiments.csv`, `reports/dl_final_history.csv`, `reports/pred_val_model3_final.csv`, `reports/model3_final_config.json`.
 
-### 7.9 `05_evaluation_comparison.ipynb` — Evaluasi & Perbandingan (`[P]`) — *belum dikerjakan*
-Masih berupa kerangka kosong. Rencana: evaluasi sekali di test set, perbandingan tiga model terhadap naif, analisis kesalahan (termasuk periode hari raya), dan laporan performa per periode.
-
-### 7.10 Modul `src/`
+### 7.9 Modul `src/`
 | File | Isi |
 |---|---|
 | `src/data_loader.py` | Memuat dan membersihkan data harga serta cuaca (termasuk pengambilan Open-Meteo), dan split kronologis |
@@ -208,8 +205,7 @@ Pembacaan sementara:
 │   ├── 04_tuning_baseline_ml.ipynb          # [M→O] Tuning Model 1
 │   ├── 04_tuning_advanced_ml.ipynb          # [O] Tuning Model 2
 │   ├── 04_deep_learning_design.ipynb        # [M→O] Model 3 LSTM v0
-│   ├── 05_deep_learning_optimization.ipynb  # [O] Tuning & Optimasi LSTM (Minggu 5 / LKM14)
-│   └── 05_evaluation_comparison.ipynb       # [P] (belum dikerjakan)
+│   └── 05_deep_learning_optimization.ipynb  # [O] Tuning & Optimasi LSTM (Minggu 5 / LKM14)
 ├── src/
 │   ├── data_loader.py       # loading, cleaning, split kronologis
 │   └── features.py          # fitur lag/rolling/kalender
@@ -241,7 +237,7 @@ Pembacaan sementara:
    ```
 
 3. Unduh dataset ke `data/raw/` (lihat bagian 4).
-4. Jalankan notebook berurutan: `01` → `02` → `03` (baseline dan advanced) → `04` (tuning baseline, tuning advanced, LSTM design) → `05_deep_learning_optimization` (optimasi LSTM). Notebook `05_evaluation_comparison` masih kerangka. Notebook juga dapat dijalankan di Google Colab atau Kaggle (notebook akan mendeteksi Colab dan memakai `ROOT` yang sesuai).
+4. Jalankan notebook berurutan: `01` → `02` → `03` (baseline dan advanced) → `04` (tuning baseline, tuning advanced, LSTM design) → `05_deep_learning_optimization` (optimasi LSTM). Notebook juga dapat dijalankan di Google Colab atau Kaggle (notebook akan mendeteksi Colab dan memakai `ROOT` yang sesuai).
 
 Library utama: `numpy`, `pandas`, `requests`, `scikit-learn`, `matplotlib`, `seaborn`, `xgboost`, dan `tensorflow` (Keras). Versi persisnya dicatat di `requirements.txt` setelah environment final.
 
@@ -299,7 +295,7 @@ Library utama: `numpy`, `pandas`, `requests`, `scikit-learn`, `matplotlib`, `sea
 - [x] Model terbaik (`model3_lstm_best.keras`) & `model.summary()` tersimpan (`05_deep_learning_optimization.ipynb`, Bab 6.3.7)
 
 **Minggu berikutnya [P]**
-- [ ] Evaluasi tiga model di test set (sekali) dan perbandingan dengan naif (`05_evaluation_comparison.ipynb`)
+- [ ] Evaluasi tiga model di test set (sekali) dan perbandingan dengan naif
 - [ ] Analisis kesalahan (periode hari raya, lonjakan) dan performa per periode
 - [ ] Laporan akhir dan video
 
