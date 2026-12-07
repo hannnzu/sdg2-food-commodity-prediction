@@ -80,13 +80,13 @@ print(df.head())
 |---|---|---|---|
 | 1. Baseline | Linear Regression, Ridge, dan ElasticNet pada lag harga dan fitur turunan. Pembanding: prediksi naif | Sederhana dan mudah dijelaskan | Didesain dan di-*tuning* (Minggu 3–4) |
 | 2. Advanced | XGBoost pada lag, statistik bergulir, hari dalam minggu, dan bulan | Menangkap hubungan non-linear dan musiman dari fitur tabular | Didesain dan di-*tuning* dengan `RandomizedSearchCV` (Minggu 3–4) |
-| 3. Deep learning | LSTM pada jendela 14 hari, minimal 10 epoch | Mempelajari ketergantungan sekuensial tanpa fitur lag manual | Versi awal (v0) berjalan. Tuning dan training final belum dikerjakan |
+| 3. Deep learning | LSTM pada jendela 14 hari, minimal 10 epoch | Mempelajari ketergantungan sekuensial tanpa fitur lag manual | Desain awal (v0) dan optimasi final (50 epoch, best@49) selesai (Minggu 4–5) |
 
 ## 6. Alur Lifecycle (L-M-O-P)
 
 - **[L] Learning Problem:** rumusan masalah, dataset, EDA, data preparation. *(selesai)*
-- **[M] Model:** desain baseline, XGBoost, dan LSTM beserta hypothesis space dan inductive bias. *(baseline dan XGBoost selesai, LSTM v0)*
-- **[O] Optimization:** tuning, early stopping, validasi walk-forward, diagnosis training. *(tuning baseline dan XGBoost selesai, LSTM belum)*
+- **[M] Model:** desain baseline, XGBoost, dan LSTM beserta hypothesis space dan inductive bias. *(selesai)*
+- **[O] Optimization:** tuning, early stopping, validasi walk-forward, diagnosis training. *(tuning baseline, XGBoost, dan LSTM selesai)*
 - **[P] Performance:** evaluasi di test set, perbandingan model, analisis kesalahan, iterasi. *(belum dimulai)*
 
 ## 7. Penjelasan Notebook (01 – 05)
@@ -155,8 +155,13 @@ print(df.head())
 - **Sanity check:** uji hafal batch kecil (64 sampel) dan pemeriksaan loss menurun.
 - **Artefak:** `reports/model3_summary.txt`, `reports/model3_v0_config.json`, `reports/dl_v0_history.csv`, `reports/pred_val_model3_v0.csv`.
 
-### 7.8 `04_deep_learning_optimization.ipynb` — Tuning LSTM (`[O]`) — *belum dikerjakan*
-Masih berupa kerangka kosong. Rencana: tuning (learning rate, jumlah unit, dropout, panjang jendela), *early stopping*, diagnosis kurva loss, dan training final.
+### 7.8 `05_deep_learning_optimization.ipynb` — Optimasi & Training Final Model 3 LSTM (`[O]`, Minggu 5 / LKM14)
+- **PIC:** Raihan Firdaus Alfaritsi
+- **Cakupan:** Bab 6.3.4 (konfigurasi training), 6.3.6 (training final minimal 10 epoch & pencatatan waktu/resource), dan 6.3.7 (penyimpanan model terbaik & `model.summary()`). Test set tidak dimuat.
+- **Konfigurasi & Eksperimen:** Optimizer `Adam`, loss `MSE`, metrik `MAE`, dengan callbacks `EarlyStopping(patience=10, start_from_epoch=10, restore_best_weights=True)`, `ReduceLROnPlateau`, dan `ModelCheckpoint`. Menguji 4 konfigurasi (variasi `units`, `dropout`, `L2`, `learning_rate`, dan `batch_size`).
+- **Konfigurasi terbaik (`Exp_3_U48_LR5e4`):** LSTM `48` unit → Dropout `0,3` → Dense `16` (`L2=1e-4`) → Dense `1`, `lr=5e-4`, `batch=16`.
+- **Training final & Diagnosis:** Berjalan **50 epoch** (`best_epoch = 49`) dalam **34,42 detik** (`0,688 detik/epoch`) di **Google Colab (CPU)**. `val_MAE` turun **24,05%** dari `2.981,81` (`LSTM v0`) menjadi **2.264,66 Rp/kg** (`RMSE = 3.287,19 Rp/kg`, `MAPE = 4,04%`) dengan kurva loss & MAE yang konvergen mulus tanpa indikasi overfitting parah.
+- **Artefak:** `models/model3_lstm_best.keras`, `reports/model3_final_summary.txt`, `reports/dl_optimization_experiments.csv`, `reports/dl_final_history.csv`, `reports/pred_val_model3_final.csv`, `reports/model3_final_config.json`.
 
 ### 7.9 `05_evaluation_comparison.ipynb` — Evaluasi & Perbandingan (`[P]`) — *belum dikerjakan*
 Masih berupa kerangka kosong. Rencana: evaluasi sekali di test set, perbandingan tiga model terhadap naif, analisis kesalahan (termasuk periode hari raya), dan laporan performa per periode.
@@ -179,12 +184,13 @@ Seluruh angka di bawah dihitung pada **validation set** (226 hari, `2024-11-19` 
 | Model 2: XGBoost awal (`selisih`) | 1.131,01 | 2.378,01 | 1,94 |
 | **Model 2: XGBoost tuned (`selisih`)** | **1.076,79** | **2.386,79** | **1,88** |
 | Model 3: LSTM v0 (belum di-tuning) | 2.981,81 | 4.001,10 | 4,90 |
+| Model 3: LSTM final (tuned, 50 epoch) | 2.264,66 | 3.287,19 | 4,04 |
 
 Pembacaan sementara:
 - **Formulasi `selisih` konsisten lebih baik daripada `level`** pada Model 1 maupun Model 2. Prediksi `level` cenderung hanya meniru `harga_t`, dan pohon tidak dapat mengekstrapolasi di luar rentang harga latih.
 - **XGBoost tuned (`selisih`) adalah satu-satunya model yang mengalahkan naif pada MAE**, dengan selisih sekitar 3,3% (1.076,79 vs 1.114,01). Selisih ini kecil, sehingga perlu dikonfirmasi lewat validasi walk-forward dan analisis per periode sebelum disimpulkan.
 - **Ridge tuned praktis setara dengan naif** (MAE sekitar 0,5% lebih tinggi). Tuning memperbaiki Ridge dibanding konfigurasi awal, tetapi belum melampaui naif.
-- **LSTM v0 masih jauh di bawah naif** (MAE sekitar 168% lebih tinggi). Ini versi awal tanpa tuning, jadi dijadikan titik awal perbaikan di tahap `[O]`.
+- **LSTM final menurunkan MAE sebesar 24,05% dibanding LSTM v0** (`2.981,81` → `2.264,66` Rp/kg), namun masih berada di bawah model tabular dan prediksi naif pada dataset berukuran ~1.000 sampel ini.
 - Model yang unggul pada MAE tidak otomatis unggul pada RMSE. Lonjakan harga (hari raya, gangguan panen) tetap menjadi sumber galat terbesar dan akan dibahas di analisis kesalahan.
 
 ## 9. Struktur Repository
@@ -202,7 +208,7 @@ Pembacaan sementara:
 │   ├── 04_tuning_baseline_ml.ipynb          # [M→O] Tuning Model 1
 │   ├── 04_tuning_advanced_ml.ipynb          # [O] Tuning Model 2
 │   ├── 04_deep_learning_design.ipynb        # [M→O] Model 3 LSTM v0
-│   ├── 04_deep_learning_optimization.ipynb  # [O] Tuning LSTM (belum dikerjakan)
+│   ├── 05_deep_learning_optimization.ipynb  # [O] Tuning & Optimasi LSTM (Minggu 5 / LKM14)
 │   └── 05_evaluation_comparison.ipynb       # [P] (belum dikerjakan)
 ├── src/
 │   ├── data_loader.py       # loading, cleaning, split kronologis
@@ -235,7 +241,7 @@ Pembacaan sementara:
    ```
 
 3. Unduh dataset ke `data/raw/` (lihat bagian 4).
-4. Jalankan notebook berurutan: `01` → `02` → `03` (baseline dan advanced) → `04` (tuning baseline, tuning advanced, LSTM design). Notebook `04_deep_learning_optimization` dan `05` masih kerangka. Notebook juga dapat dijalankan di Google Colab atau Kaggle (notebook akan mendeteksi Colab dan memakai `ROOT` yang sesuai).
+4. Jalankan notebook berurutan: `01` → `02` → `03` (baseline dan advanced) → `04` (tuning baseline, tuning advanced, LSTM design) → `05_deep_learning_optimization` (optimasi LSTM). Notebook `05_evaluation_comparison` masih kerangka. Notebook juga dapat dijalankan di Google Colab atau Kaggle (notebook akan mendeteksi Colab dan memakai `ROOT` yang sesuai).
 
 Library utama: `numpy`, `pandas`, `requests`, `scikit-learn`, `matplotlib`, `seaborn`, `xgboost`, dan `tensorflow` (Keras). Versi persisnya dicatat di `requirements.txt` setelah environment final.
 
@@ -280,17 +286,20 @@ Library utama: `numpy`, `pandas`, `requests`, `scikit-learn`, `matplotlib`, `sea
 - [x] Model 1 Baseline: Linear Regression & Ridge, formulasi `level` vs `selisih` (Bab 6.1.1–6.1.5)
 - [x] Model 2 Advanced: XGBoost, hypothesis space, perbandingan awal (Bab 6.2.1–6.2.3)
 
-**Minggu 4 [M → O] (Saat Ini)**
+**Minggu 4 [M → O]**
 - [x] Tuning Model 1 dengan `TimeSeriesSplit`, skor sebelum vs sesudah tuning (Bab 6.1.4)
 - [x] Tuning Model 2 dengan `RandomizedSearchCV` + `TimeSeriesSplit`, kontrol overfitting (Bab 6.2.4–6.2.5)
 - [x] Model 3 LSTM: jenis, arsitektur, preprocessing DL, training awal 20 epoch (Bab 6.3.1–6.3.3, 6.3.5)
 - [ ] Mengisi semua catatan `[ ... ]` yang masih kosong di notebook 03, 04 tuning baseline, dan 04 DL design
-- [ ] Tuning LSTM (learning rate, unit, dropout, panjang jendela) dan *early stopping*
-- [ ] Validasi walk-forward untuk membandingkan model secara lebih kuat
 
-**Minggu berikutnya**
-- [ ] Training final LSTM (minimal 10 epoch, plot loss)
-- [ ] Evaluasi tiga model di test set (sekali) dan perbandingan dengan naif
+**Minggu 5 [O] (Saat Ini — LKM14)**
+- [x] Konfigurasi training DL & minimal 2 eksperimen (4 eksperimen variasi LR, batch size, dropout/L2, units) (Bab 6.3.4)
+- [x] Training final LSTM minimal 10 epoch (50 epoch, best@49), waktu training (`34,42s`) & resource (`Google Colab`, `CPU`) tercatat (Bab 6.3.6)
+- [x] Plot Training & Validation Loss + Metric per epoch dan diagnosis training
+- [x] Model terbaik (`model3_lstm_best.keras`) & `model.summary()` tersimpan (`05_deep_learning_optimization.ipynb`, Bab 6.3.7)
+
+**Minggu berikutnya [P]**
+- [ ] Evaluasi tiga model di test set (sekali) dan perbandingan dengan naif (`05_evaluation_comparison.ipynb`)
 - [ ] Analisis kesalahan (periode hari raya, lonjakan) dan performa per periode
 - [ ] Laporan akhir dan video
 
