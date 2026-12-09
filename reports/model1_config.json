@@ -1,0 +1,28 @@
+{
+  "model_terpilih": "Ridge (selisih)",
+  "alpha": 1000.0,
+  "target": "selisih",
+  "fitur": [
+    "harga_t",
+    "lag_1",
+    "lag_2",
+    "lag_7",
+    "roll_mean_7",
+    "roll_std_7",
+    "roll_mean_14",
+    "roll_std_14",
+    "selisih_1",
+    "dow",
+    "month",
+    "month_sin",
+    "month_cos",
+    "dekat_hari_raya"
+  ],
+  "seed": 42,
+  "n_splits_cv": 5,
+  "metrik_val": {
+    "MAE": 1126.9987462819936,
+    "RMSE": 2451.6908753130942,
+    "MAPE_%": 1.980872244659844
+  }
+}
