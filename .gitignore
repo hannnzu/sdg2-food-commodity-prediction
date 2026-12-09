@@ -32,6 +32,8 @@ data/raw/*
 !data/raw/.gitkeep
 data/processed/*
 !data/processed/.gitkeep
+streamlitcabai/data/*
+!streamlitcabai/data/.gitkeep
 
 # Models (Model binary tidak di-commit)
 models/*
@@ -40,6 +42,8 @@ models/*
 # Reports / Figures
 reports/figures/*
 !reports/figures/.gitkeep
+reports/pred_val_model2.csv
+reports/val_scores_advanced.csv
 
 # IDE / OS specific
 .vscode/

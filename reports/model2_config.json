@@ -1,0 +1,38 @@
+{
+  "model_terpilih": "XGBoost (selisih)",
+  "target": "selisih",
+  "initial_params": {
+    "n_estimators": 200,
+    "learning_rate": 0.05,
+    "max_depth": 4,
+    "subsample": 0.8,
+    "colsample_bytree": 0.8,
+    "reg_lambda": 1.0,
+    "objective": "reg:squarederror",
+    "random_state": 42,
+    "n_jobs": -1
+  },
+  "fitur": [
+    "harga_t",
+    "lag_1",
+    "lag_2",
+    "lag_7",
+    "roll_mean_7",
+    "roll_std_7",
+    "roll_mean_14",
+    "roll_std_14",
+    "selisih_1",
+    "dow",
+    "month",
+    "month_sin",
+    "month_cos",
+    "dekat_hari_raya"
+  ],
+  "seed": 42,
+  "n_splits_cv": 5,
+  "metrik_val": {
+    "MAE": 1131.008514015991,
+    "RMSE": 2378.0120172748884,
+    "MAPE_%": 1.9432238934387749
+  }
+}
