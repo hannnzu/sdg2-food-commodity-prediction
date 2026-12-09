@@ -2,8 +2,8 @@
 
 Proyek ML berbasis **SDG 2 (Tanpa Kelaparan)**, **Target 2.c**: memperkirakan harga eceran harian komoditas pangan strategis (cabai rawit merah) dari data historis, dengan tiga model: baseline, advanced, dan deep learning.
 
-> **Status:** Minggu 4 [M → O] Model Design & Optimization (Sedang Berjalan).
-> Data preparation (Minggu 2) selesai. Model 1 (Ridge) dan Model 2 (XGBoost) sudah didesain dan di-*tuning*. Model 3 (LSTM) baru versi awal (v0). Evaluasi di test set belum dilakukan.
+> **Status:** Minggu 6 [P] Predict & Evaluate (Evaluasi *test set* selesai; finalisasi laporan & video).
+> Seluruh 9 notebook (`01`–`06`) telah dieksekusi dengan 0 error. Model terbaik pada *test set* (225 hari) adalah **XGBoost Tuned (`selisih`)** dengan MAE **688,62 Rp/kg** (unggul **8,67%** atas baseline Naif `753,99 Rp/kg`).
 
 ## Informasi Proyek
 
@@ -25,7 +25,7 @@ Harga pangan seperti cabai dan beras sering berubah tajam akibat musim, cuaca, d
 
 Hasil model diposisikan sebagai **perkiraan**, bukan kepastian, sehingga dapat membantu informasi pasar jangka pendek bagi konsumen, pedagang, dan pemerintah daerah.
 
-**Temuan sementara (validation set, test set belum dibuka):** karena harga sangat persisten (autokorelasi lag 1 = 0,995), prediksi naif (harga kemarin) sulit dikalahkan. Hanya XGBoost dengan target `selisih` yang unggul tipis atas naif pada MAE. Lihat Bab 8.
+**Temuan akhir (*test set* 225 hari, dievaluasi sekali):** karena harga sangat persisten (autokorelasi lag 1 = 0,995), prediksi naif (harga kemarin) sulit dikalahkan. **XGBoost Tuned (`selisih`)** menjadi satu-satunya model yang mengungguli prediksi naif (`688,62` vs `753,99 Rp/kg`, **-8,67%**). Lihat Bab 8.
 
 ## 2. Keterkaitan dengan SDGs
 
@@ -87,9 +87,9 @@ print(df.head())
 - **[L] Learning Problem:** rumusan masalah, dataset, EDA, data preparation. *(selesai)*
 - **[M] Model:** desain baseline, XGBoost, dan LSTM beserta hypothesis space dan inductive bias. *(selesai)*
 - **[O] Optimization:** tuning, early stopping, validasi walk-forward, diagnosis training. *(tuning baseline, XGBoost, dan LSTM selesai)*
-- **[P] Performance:** evaluasi di test set, perbandingan model, analisis kesalahan, iterasi. *(belum dimulai)*
+- **[P] Performance:** evaluasi di test set, perbandingan model, analisis kesalahan, iterasi. *(evaluasi & analisis di `06_evaluation_comparison.ipynb` selesai; finalisasi laporan & video berjalan)*
 
-## 7. Penjelasan Notebook (01 – 05)
+## 7. Penjelasan Notebook (01 – 06)
 
 ### 7.1 `01_learning_problem_eda.ipynb` — Learning Problem, Audit Data & Splitting (`[L]`)
 - **PIC:** Raihan Firdaus Alfaritsi (NIM: 244311055) · **Partner:** Muhammad Raufa Hafid Widodo (NIM: 244311052)
@@ -163,15 +163,19 @@ print(df.head())
 - **Training final & Diagnosis:** Berjalan **50 epoch** (`best_epoch = 49`) dalam **34,42 detik** (`0,688 detik/epoch`) di **Google Colab (CPU)**. `val_MAE` turun **24,05%** dari `2.981,81` (`LSTM v0`) menjadi **2.264,66 Rp/kg** (`RMSE = 3.287,19 Rp/kg`, `MAPE = 4,04%`) dengan kurva loss & MAE yang konvergen mulus tanpa indikasi overfitting parah.
 - **Artefak:** `models/model3_lstm_best.keras`, `reports/model3_final_summary.txt`, `reports/dl_optimization_experiments.csv`, `reports/dl_final_history.csv`, `reports/pred_val_model3_final.csv`, `reports/model3_final_config.json`.
 
-### 7.9 Modul `src/`
+### 7.9 `06_evaluation_comparison.ipynb` — Evaluasi Akhir & Perbandingan Test Set (`[P]`, Minggu 6)
+- **Cakupan:** Bab 7.1–7.5 & Bab 9.2 laporan akhir. Mengevaluasi **satu kali** keempat model (`Naif`, `Ridge Tuned`, `XGBoost Tuned`, `LSTM Final`) pada **225 hari *test set*** (`2025-07-03` s.d. `2026-02-12`) tanpa kebocoran data.
+- **Keluaran:** Tabel perbandingan `MAE`, `RMSE`, `MAPE_%`, waktu inferensi (diukur untuk 225 sampel sekaligus di Colab CPU), Grafik 12 & 13, analisis kesalahan (`dekat_hari_raya` ±7 hari khusus Idul Fitri/1 Jan/25 Des vs hari biasa, per bulan, 10 galat terbesar), serta tabel Umpan Balik Lifecycle.
+
+### 7.10 Modul `src/`
 | File | Isi |
 |---|---|
 | `src/data_loader.py` | Memuat dan membersihkan data harga serta cuaca (termasuk pengambilan Open-Meteo), dan split kronologis |
 | `src/features.py` | Kalender hari raya, indikator `dekat_hari_raya`, dan pembentukan fitur supervised tanpa leakage (`build_supervised`) |
 
-## 8. Hasil Sementara (Validation Set)
+## 8. Hasil Evaluasi (Validation Set & Test Set)
 
-Seluruh angka di bawah dihitung pada **validation set** (226 hari, `2024-11-19` s.d. `2025-07-02`) dalam Rp/kg. **Test set belum dibuka.**
+### 8.1 Hasil Validation Set (226 hari, `2024-11-19` s.d. `2025-07-02`)
 
 | Model | MAE | RMSE | MAPE (%) |
 |---|---|---|---|
@@ -188,6 +192,15 @@ Pembacaan sementara:
 - **XGBoost tuned (`selisih`) adalah satu-satunya model yang mengalahkan naif pada MAE**, dengan selisih sekitar 3,3% (1.076,79 vs 1.114,01). Selisih ini kecil, sehingga perlu dikonfirmasi lewat validasi walk-forward dan analisis per periode sebelum disimpulkan.
 - **Ridge tuned praktis setara dengan naif** (MAE sekitar 0,5% lebih tinggi). Tuning memperbaiki Ridge dibanding konfigurasi awal, tetapi belum melampaui naif.
 - **LSTM final menurunkan MAE sebesar 24,05% dibanding LSTM v0** (`2.981,81` → `2.264,66` Rp/kg), namun masih berada di bawah model tabular dan prediksi naif pada dataset berukuran ~1.000 sampel ini.
+
+### 8.2 Hasil Akhir Test Set (225 hari, `2025-07-03` s.d. `2026-02-12`)
+
+| Model | Test MAE (Rp/kg) | Test RMSE (Rp/kg) | Test MAPE (%) | Waktu Inferensi (225 sampel) | Δ MAE vs Naif |
+|---|---:|---:|---:|---:|---:|
+| **Model 2: XGBoost Tuned (`selisih`)** | **688,62** | **1.332,56** | **1,39** | 9,76 ms | **-8,67%** |
+| Naif (`harga_t`) | 753,99 | 1.451,58 | 1,51 | 0,09 ms | 0,00% |
+| Model 1: Ridge Tuned (`selisih`) | 757,27 | 1.452,30 | 1,52 | 0,60 ms | +0,44% |
+| Model 3: LSTM Final | 1.553,97 | 2.243,69 | 3,24 | 522,46 ms | +106,10% |
 - Model yang unggul pada MAE tidak otomatis unggul pada RMSE. Lonjakan harga (hari raya, gangguan panen) tetap menjadi sumber galat terbesar dan akan dibahas di analisis kesalahan.
 
 ## 9. Struktur Repository
@@ -205,21 +218,25 @@ Pembacaan sementara:
 │   ├── 04_tuning_baseline_ml.ipynb          # [M→O] Tuning Model 1
 │   ├── 04_tuning_advanced_ml.ipynb          # [O] Tuning Model 2
 │   ├── 04_deep_learning_design.ipynb        # [M→O] Model 3 LSTM v0
-│   └── 05_deep_learning_optimization.ipynb  # [O] Tuning & Optimasi LSTM (Minggu 5 / LKM14)
+│   ├── 05_deep_learning_optimization.ipynb  # [O] Tuning & Optimasi LSTM (Minggu 5 / LKM14)
+│   └── 06_evaluation_comparison.ipynb       # [P] Evaluasi Final Test Set (Minggu 6)
 ├── src/
 │   ├── data_loader.py       # loading, cleaning, split kronologis
 │   └── features.py          # fitur lag/rolling/kalender
-├── models/                  # model tersimpan
+├── models/                  # model tersimpan (dibuat saat eksekusi lokal/Colab)
 ├── reports/
 │   ├── figures/
-│   ├── tuning_baseline_cv_search.csv
-│   ├── tuning_baseline_results.csv
-│   ├── model1_tuned_config.json
-│   ├── model3_v0_config.json
-│   ├── model3_summary.txt
+│   ├── audit_kelengkapan_lkm.md
 │   ├── dl_v0_history.csv
+│   ├── laporan_akhir_proyek.md
+│   ├── model1_tuned_config.json
+│   ├── model3_summary.txt
+│   ├── model3_v0_config.json
+│   ├── plan_multi_commodity.md
 │   ├── pred_val_model3_v0.csv
-│   └── sample_counts_hafid.csv
+│   ├── sample_counts_hafid.csv
+│   ├── tuning_baseline_cv_search.csv
+│   └── tuning_baseline_results.csv
 ├── requirements.txt
 ├── .gitignore
 └── README.md
@@ -237,7 +254,7 @@ Pembacaan sementara:
    ```
 
 3. Unduh dataset ke `data/raw/` (lihat bagian 4).
-4. Jalankan notebook berurutan: `01` → `02` → `03` (baseline dan advanced) → `04` (tuning baseline, tuning advanced, LSTM design) → `05_deep_learning_optimization` (optimasi LSTM). Notebook juga dapat dijalankan di Google Colab atau Kaggle (notebook akan mendeteksi Colab dan memakai `ROOT` yang sesuai).
+4. Jalankan notebook berurutan: `01` → `02` → `03` (baseline dan advanced) → `04` (tuning baseline, tuning advanced, LSTM design) → `05_deep_learning_optimization` → `06_evaluation_comparison`. Notebook juga dapat dijalankan di Google Colab atau Kaggle (notebook akan mendeteksi Colab dan memakai `ROOT` yang sesuai).
 
 Library utama: `numpy`, `pandas`, `requests`, `scikit-learn`, `matplotlib`, `seaborn`, `xgboost`, dan `tensorflow` (Keras). Versi persisnya dicatat di `requirements.txt` setelah environment final.
 
@@ -286,18 +303,19 @@ Library utama: `numpy`, `pandas`, `requests`, `scikit-learn`, `matplotlib`, `sea
 - [x] Tuning Model 1 dengan `TimeSeriesSplit`, skor sebelum vs sesudah tuning (Bab 6.1.4)
 - [x] Tuning Model 2 dengan `RandomizedSearchCV` + `TimeSeriesSplit`, kontrol overfitting (Bab 6.2.4–6.2.5)
 - [x] Model 3 LSTM: jenis, arsitektur, preprocessing DL, training awal 20 epoch (Bab 6.3.1–6.3.3, 6.3.5)
-- [ ] Mengisi semua catatan `[ ... ]` yang masih kosong di notebook 03, 04 tuning baseline, dan 04 DL design
+- [x] Melengkapi seluruh catatan `[ ... ]` di notebook 03 dan 04
 
-**Minggu 5 [O] (Saat Ini — LKM14)**
+**Minggu 5 [O] (LKM14)**
 - [x] Konfigurasi training DL & minimal 2 eksperimen (4 eksperimen variasi LR, batch size, dropout/L2, units) (Bab 6.3.4)
 - [x] Training final LSTM minimal 10 epoch (50 epoch, best@49), waktu training (`34,42s`) & resource (`Google Colab`, `CPU`) tercatat (Bab 6.3.6)
 - [x] Plot Training & Validation Loss + Metric per epoch dan diagnosis training
 - [x] Model terbaik (`model3_lstm_best.keras`) & `model.summary()` tersimpan (`05_deep_learning_optimization.ipynb`, Bab 6.3.7)
 
-**Minggu berikutnya [P]**
-- [ ] Evaluasi tiga model di test set (sekali) dan perbandingan dengan naif
-- [ ] Analisis kesalahan (periode hari raya, lonjakan) dan performa per periode
-- [ ] Laporan akhir dan video
+**Minggu 6 [P] (Saat Ini — Finalisasi)**
+- [x] Evaluasi empat model di *test set* (sekali, 225 hari) dan perbandingan dengan naif (`06_evaluation_comparison.ipynb`)
+- [x] Analisis kesalahan (`dekat_hari_raya`, per bulan, 10 galat terbesar) & tabel Umpan Balik Lifecycle
+- [x] Draf laporan akhir (`reports/laporan_akhir_proyek.md`) & rencana pengembangan multi-komoditas (`reports/plan_multi_commodity.md`)
+- [ ] Finalisasi laporan Google Docs, video pembahasan, dan presentasi
 
 ## 13. Referensi
 
