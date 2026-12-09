@@ -167,11 +167,15 @@ print(df.head())
 - **Cakupan:** Bab 7.1–7.5 & Bab 9.2 laporan akhir. Mengevaluasi **satu kali** keempat model (`Naif`, `Ridge Tuned`, `XGBoost Tuned`, `LSTM Final`) pada **225 hari *test set*** (`2025-07-03` s.d. `2026-02-12`) tanpa kebocoran data.
 - **Keluaran:** Tabel perbandingan `MAE`, `RMSE`, `MAPE_%`, waktu inferensi (diukur untuk 225 sampel sekaligus di Colab CPU), Grafik 12 & 13, analisis kesalahan (`dekat_hari_raya` ±7 hari khusus Idul Fitri/1 Jan/25 Des vs hari biasa, per bulan, 10 galat terbesar), serta tabel Umpan Balik Lifecycle.
 
-### 7.10 Modul `src/`
+### 7.10 Modul `src/` & Integrasi Live Streamlit (`streamlitcabai/`)
 | File | Isi |
 |---|---|
 | `src/data_loader.py` | Memuat dan membersihkan data harga serta cuaca (termasuk pengambilan Open-Meteo), dan split kronologis |
 | `src/features.py` | Kalender hari raya, indikator `dekat_hari_raya`, dan pembentukan fitur supervised tanpa leakage (`build_supervised`) |
+| `src/config.py` | Konfigurasi terpusat API live PIHPS (`https://api-harga-pangan-data-science.vercel.app`), ID komoditas `com_16`, dan 6 provinsi Jawa |
+| `src/api_pihps.py` | Klien API PIHPS (`/harga/historis`, maks 90 hari, tanpa `/harga/terbaru` demi konsistensi), reindex harian, `ffill`, agregasi Jawa, & cache `data/live/` |
+| `src/predict.py` | Membangun fitur hari terakhir ($t$) dan menghasilkan prediksi besok ($t+1$) dari model tersimpan dengan fallback `Naif` + logging ke `data/live/riwayat_prediksi.csv` |
+| `streamlitcabai/app.py` | Dashboard interaktif evaluasi model & halaman `11. Prediksi Live (API PIHPS)` serta pengisian otomatis harga terakhir Naif dari API |
 
 ## 8. Hasil Evaluasi (Validation Set & Test Set)
 
@@ -209,7 +213,8 @@ Pembacaan sementara:
 .
 ├── data/
 │   ├── raw/                 # dataset asli (tidak di-commit)
-│   └── processed/           # data hasil preprocessing
+│   ├── processed/           # data hasil preprocessing
+│   └── live/                # cache harga live API & riwayat prediksi harian
 ├── notebooks/
 │   ├── 01_learning_problem_eda.ipynb        # [L]
 │   ├── 02_data_preparation.ipynb            # [L]
@@ -221,21 +226,30 @@ Pembacaan sementara:
 │   ├── 05_deep_learning_optimization.ipynb  # [O] Tuning & Optimasi LSTM (Minggu 5 / LKM14)
 │   └── 06_evaluation_comparison.ipynb       # [P] Evaluasi Final Test Set (Minggu 6)
 ├── src/
+│   ├── config.py            # konfigurasi API PIHPS & 6 provinsi Jawa
+│   ├── api_pihps.py         # klien endpoint /harga/historis + cache lokal
 │   ├── data_loader.py       # loading, cleaning, split kronologis
-│   └── features.py          # fitur lag/rolling/kalender
+│   ├── features.py          # fitur lag/rolling/kalender
+│   └── predict.py           # inferensi t+1 & logging riwayat prediksi live
+├── streamlitcabai/
+│   ├── app.py               # dashboard Streamlit + Prediksi Live API PIHPS
+│   └── requirements.txt
 ├── models/                  # model tersimpan (dibuat saat eksekusi lokal/Colab)
 ├── reports/
 │   ├── figures/
-│   ├── audit_kelengkapan_lkm.md
 │   ├── dl_v0_history.csv
+│   ├── laporan-akhir-proyek-cabai.docx
+│   ├── model1_config.json
 │   ├── model1_tuned_config.json
+│   ├── model2_config.json
 │   ├── model3_summary.txt
 │   ├── model3_v0_config.json
-│   ├── plan_multi_commodity.md
+│   ├── pred_val_model1.csv
 │   ├── pred_val_model3_v0.csv
 │   ├── sample_counts_hafid.csv
 │   ├── tuning_baseline_cv_search.csv
-│   └── tuning_baseline_results.csv
+│   ├── tuning_baseline_results.csv
+│   └── val_scores_baseline.csv
 ├── requirements.txt
 ├── .gitignore
 └── README.md
@@ -254,6 +268,11 @@ Pembacaan sementara:
 
 3. Unduh dataset ke `data/raw/` (lihat bagian 4).
 4. Jalankan notebook berurutan: `01` → `02` → `03` (baseline dan advanced) → `04` (tuning baseline, tuning advanced, LSTM design) → `05_deep_learning_optimization` → `06_evaluation_comparison`. Notebook juga dapat dijalankan di Google Colab atau Kaggle (notebook akan mendeteksi Colab dan memakai `ROOT` yang sesuai).
+5. Untuk menjalankan dashboard Streamlit (termasuk integrasi API live PIHPS):
+   ```bash
+   pip install -r streamlitcabai/requirements.txt
+   streamlit run streamlitcabai/app.py
+   ```
 
 Library utama: `numpy`, `pandas`, `requests`, `scikit-learn`, `matplotlib`, `seaborn`, `xgboost`, dan `tensorflow` (Keras). Versi persisnya dicatat di `requirements.txt` setelah environment final.
 
