@@ -46,14 +46,16 @@ def _fetch_province_series(
     # Pilih entri level provinsi yang cocok agar tidak tercampur data kabupaten/kota
     series_rows = []
     for item in payload.get("data", []):
-        wil = item.get("wilayah", {})
-        if wil.get("level") == "provinsi" and wil.get("provinsi", "").lower() == province.lower():
+        wil = item.get("wilayah") or {}
+        prov_name = (wil.get("provinsi") or wil.get("nama") or "").lower()
+        if wil.get("level") == "provinsi" and prov_name == province.lower():
             series_rows = item.get("riwayat", [])
             break
     if not series_rows:
         for item in payload.get("data", []):
-            wil = item.get("wilayah", {})
-            if wil.get("provinsi", "").lower() == province.lower() and item.get("riwayat"):
+            wil = item.get("wilayah") or {}
+            prov_name = (wil.get("provinsi") or wil.get("nama") or "").lower()
+            if prov_name == province.lower() and item.get("riwayat"):
                 series_rows = item.get("riwayat", [])
                 break
 

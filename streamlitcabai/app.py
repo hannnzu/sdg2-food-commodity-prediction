@@ -529,9 +529,9 @@ def naif_sim():
         api_source_msg = f"Harga otomatis dari API PIHPS ({last_tgl}, rata-rata {len(meta.get('provinces_found', []))} provinsi Jawa)."
         help_txt = f"Diambil otomatis dari API PIHPS ({last_tgl}). Tetap dapat diubah manual."
     except Exception as exc:
-        last_price = float(test.sort_values("target_date").y_true.iloc[-1])
-        api_source_msg = f"API PIHPS belum mengembalikan data ({exc}); menggunakan fallback harga terakhir test set (12 Feb 2026)."
-        help_txt = "Fallback: harga terakhir di data test (12 Feb 2026)."
+        last_price = 0.0
+        api_source_msg = f"API PIHPS gagal mengembalikan data ({exc}); nilai default diatur ke 0."
+        help_txt = "Gagal mengambil data dari API PIHPS; nilai default 0 (dapat diisi manual)."
 
     st.caption(api_source_msg)
     last = st.number_input(f"Harga terakhir ({SATUAN})", min_value=0.0, value=float(round(last_price)), step=500.0, help=help_txt)
