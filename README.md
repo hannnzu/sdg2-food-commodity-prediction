@@ -228,7 +228,6 @@ Pembacaan sementara:
 │   ├── figures/
 │   ├── audit_kelengkapan_lkm.md
 │   ├── dl_v0_history.csv
-│   ├── laporan_akhir_proyek.md
 │   ├── model1_tuned_config.json
 │   ├── model3_summary.txt
 │   ├── model3_v0_config.json
