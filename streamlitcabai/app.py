@@ -6,6 +6,7 @@ disalin dari output notebook 03/05/06 dan diberi keterangan sumber.
 
 Jalankan:  streamlit run app.py
 """
+import sys
 from pathlib import Path
 
 import numpy as np
@@ -13,6 +14,10 @@ import pandas as pd
 import plotly.express as px
 import plotly.graph_objects as go
 import streamlit as st
+
+REPO_ROOT = Path(__file__).resolve().parent.parent
+if str(REPO_ROOT) not in sys.path:
+    sys.path.append(str(REPO_ROOT))
 
 st.set_page_config(page_title="Prediksi Harga Cabai Rawit (SDG 2)", page_icon="🌶️", layout="wide")
 
@@ -218,12 +223,13 @@ SECTIONS = [
     "8. Prediksi vs aktual",
     "9. Evaluasi test set (Bab 9.2)",
     "10. Diagnosis & rencana lanjutan",
+    "11. Prediksi Live (API PIHPS)",
 ]
 st.sidebar.title("🌶️ SDG 2 · Harga Cabai Rawit")
 page = st.sidebar.radio("Navigasi", SECTIONS, label_visibility="collapsed")
 st.sidebar.divider()
 st.sidebar.markdown(
-    "**Status proyek**\n\n- Test set: **sudah dibuka** (notebook 06)\n- Model tersimpan: **tidak ada**\n- Inferensi live: **tidak tersedia**"
+    "**Status proyek**\n\n- Test set: **sudah dibuka** (notebook 06)\n- API Live: **aktif** (`/harga/historis`)\n- Model tersimpan: cek `models/`"
 )
 with st.sidebar.expander("📂 Status data"):
     st.caption(f"Folder: `{DATA}`")
@@ -506,12 +512,29 @@ def page_pred():
 
 def naif_sim():
     st.divider()
-    st.subheader("Prediksi Naif dari harga terakhir (input manual)")
+    st.subheader("Prediksi Naif dari harga terakhir (otomatis dari API PIHPS)")
     st.caption("Bukan prediksi model terlatih. Naif: harga besok = harga hari ini. Pita galat memakai persentil 10 sampai 90 dari galat Naif historis (validation + test, yang tersedia).")
     err = pd.concat(([val.y_true - val["Naif"]] if val is not None else []) + [test.y_true - test.y_pred_naif])
     lo, hi = float(err.quantile(0.10)), float(err.quantile(0.90))
-    last_price = float(test.sort_values("target_date").y_true.iloc[-1])
-    last = st.number_input(f"Harga terakhir ({SATUAN})", min_value=0.0, value=float(round(last_price)), step=500.0, help="Default: harga terakhir di data (12 Feb 2026). Ganti dengan harga hari ini.")
+
+    if st.button("Refresh harga dari API PIHPS", key="refresh_naif_api"):
+        cached_fetch_live.clear()
+
+    api_source_msg = None
+    try:
+        df_live, meta = cached_fetch_live(hari=30)
+        df_live_sorted = df_live.sort_values("tanggal")
+        last_price = float(df_live_sorted["harga"].iloc[-1])
+        last_tgl = pd.to_datetime(df_live_sorted["tanggal"].iloc[-1]).strftime("%Y-%m-%d")
+        api_source_msg = f"Harga otomatis dari API PIHPS ({last_tgl}, rata-rata {len(meta.get('provinces_found', []))} provinsi Jawa)."
+        help_txt = f"Diambil otomatis dari API PIHPS ({last_tgl}). Tetap dapat diubah manual."
+    except Exception as exc:
+        last_price = float(test.sort_values("target_date").y_true.iloc[-1])
+        api_source_msg = f"API PIHPS belum mengembalikan data ({exc}); menggunakan fallback harga terakhir test set (12 Feb 2026)."
+        help_txt = "Fallback: harga terakhir di data test (12 Feb 2026)."
+
+    st.caption(api_source_msg)
+    last = st.number_input(f"Harga terakhir ({SATUAN})", min_value=0.0, value=float(round(last_price)), step=500.0, help=help_txt)
     if last > 0:
         c = st.columns(3)
         c[0].metric("Prediksi Naif besok", f"{idn(last,0)} {SATUAN}")
@@ -608,4 +631,78 @@ def page_diag():
     )
 
 
-dict(zip(SECTIONS, [page_ringkasan, page_eda, page_tren, page_fitur, page_ridge, page_xgb, page_lstm, page_pred, page_test, page_diag]))[page]()
+# ---------------------------------------------------------------------
+# 11. Prediksi Live (API PIHPS)
+# ---------------------------------------------------------------------
+@st.cache_data(ttl=300, show_spinner=False)
+def cached_fetch_live(hari=30):
+    from src.api_pihps import fetch_java_historis
+    return fetch_java_historis(hari=hari)
+
+
+def page_live():
+    from src.config import API_BASE_URL, COMMODITY_ID, JAVA_PROVINCES
+    from src.predict import log_live_prediction, predict_next_day
+
+    st.title("Prediksi Live Harga Cabai Rawit Merah (API PIHPS)")
+    st.caption(
+        f"Sumber data live: `{API_BASE_URL}/harga/historis` · Komoditas: `{COMMODITY_ID}` · "
+        "Agregasi rata-rata 6 provinsi Jawa (konsisten dari satu endpoint historis)."
+    )
+
+    hari = st.slider("Rentang historis API (hari)", min_value=14, max_value=90, value=30, step=1)
+    if st.button("Ambil Data Terbaru & Prediksi Besok", type="primary"):
+        cached_fetch_live.clear()
+
+    try:
+        with st.spinner("Mengambil data historis 6 provinsi dari API PIHPS..."):
+            df_live, meta = cached_fetch_live(hari=hari)
+    except Exception as exc:
+        st.error(f"Gagal mengambil data dari API PIHPS: {exc}")
+        st.info("Pastikan koneksi internet aktif atau jalankan fallback prediksi Naif pada menu 8 (Prediksi vs aktual).")
+        return
+
+    st.info(
+        f"**Sumber:** {meta.get('sumber', 'PIHPS Bank Indonesia')} | "
+        f"**Update terakhir API:** `{meta.get('tanggal_update') or '-'}` | "
+        f"**Provinsi terbaca:** {len(meta.get('provinces_found', []))}/6\n\n"
+        f"_{meta.get('disclaimer', '')}_"
+    )
+
+    # Grafik harga rata-rata Jawa 30 hari terakhir
+    fig = px.line(
+        df_live,
+        x="tanggal",
+        y="harga",
+        markers=True,
+        title=f"Harga Rata-Rata 6 Provinsi Jawa ({len(df_live)} Hari Terakhir)",
+        labels={"tanggal": "Tanggal", "harga": f"Harga ({SATUAN})"},
+    )
+    st.plotly_chart(fig, width="stretch")
+
+    # Prediksi t+1
+    try:
+        res = predict_next_day(df_live)
+        log_path = log_live_prediction(res)
+        st.subheader(f"Prediksi Harga Besok ({res['tanggal_prediksi']})")
+        st.caption(f"Berdasarkan harga terakhir ({res['tanggal_terakhir']}): **{idn(res['harga_terakhir'], 0)} {SATUAN}**")
+
+        cols = st.columns(len(res["prediksi"]))
+        for col, (nama_m, val_p) in zip(cols, res["prediksi"].items()):
+            delta = val_p - res["harga_terakhir"]
+            col.metric(nama_m, f"{idn(val_p, 0)} {SATUAN}", delta=f"{delta:+,.0f} Rp/kg")
+
+        if res["catatan"]:
+            with st.expander("Catatan ketersediaan model terlatih"):
+                for n in res["catatan"]:
+                    st.write("- " + n)
+        st.caption(f"Riwayat prediksi tersimpan otomatis ke `{log_path}`.")
+    except Exception as exc:
+        st.warning(f"Prediksi model tidak dapat dihitung: {exc}")
+
+    with st.expander("Lihat tabel data historis per provinsi"):
+        prov_cols = [p for p in JAVA_PROVINCES if p in df_live.columns]
+        st.dataframe(df_live[["tanggal", "harga"] + prov_cols].sort_values("tanggal", ascending=False), hide_index=True, width="stretch")
+
+
+dict(zip(SECTIONS, [page_ringkasan, page_eda, page_tren, page_fitur, page_ridge, page_xgb, page_lstm, page_pred, page_test, page_diag, page_live]))[page]()
