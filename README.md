@@ -2,7 +2,7 @@
 
 Proyek ML berbasis **SDG 2 (Tanpa Kelaparan)**, **Target 2.c**: memperkirakan harga eceran harian komoditas pangan strategis (cabai rawit merah) dari data historis, dengan tiga model: baseline, advanced, dan deep learning.
 
-> **Status:** Minggu 6 [P] Predict & Evaluate (Evaluasi *test set* selesai; finalisasi laporan & video).
+> **Status:** Selesai (Minggu 6 [P]). Evaluasi *test set* selesai; laporan akhir dan video pembahasan sudah final. Aplikasi Streamlit sudah di-deploy dan live.
 > Seluruh 9 notebook (`01`–`06`) telah dieksekusi dengan 0 error. Model terbaik pada *test set* (225 hari) adalah **XGBoost Tuned (`selisih`)** dengan MAE **688,62 Rp/kg** (unggul **8,67%** atas baseline Naif `753,99 Rp/kg`).
 
 ## Informasi Proyek
@@ -12,12 +12,12 @@ Proyek ML berbasis **SDG 2 (Tanpa Kelaparan)**, **Target 2.c**: memperkirakan ha
 | Nama / NIM | Muhammad Raufa Hafid Widodo / 244311052 & Raihan Firdaus Alfaritsi / 244311055 |
 | Program Studi | D4 - TRPL |
 | Mata Kuliah | Data Science |
-| Dosen Pengampu | Gus Nanang Syaifuddiin |
+| Dosen Pengampu | Gus Nanang Syaifuddin, S.Kom., M.Kom. |
 | Tahun Akademik | 2026/2027 |
 | SDG | SDG 2: Tanpa Kelaparan |
 | Target SDG | Target 2.c (indikator 2.c.1: indikator anomali harga pangan) |
 | Link Proposal | [Proposal proyek (Google Docs)](https://docs.google.com/document/d/1CpmrUSJtKF-bzT2bKn79GwzQz6rLENhJYhV4S2uIjug/edit?tab=t.3chb62tavuk4#heading=h.h8q3abq7kmms) |
-| Link Video Pembahasan | [ ... ] |
+| Link Video Pembahasan | [Video Pembahasan Proyek Cabai (Edit + Subtitle)](https://drive.google.com/file/d/1qlImu3F6v_FDJkqTxvPjsUVeUHQTWbQM/view) |
 
 ## 1. Ringkasan
 
@@ -87,7 +87,7 @@ print(df.head())
 - **[L] Learning Problem:** rumusan masalah, dataset, EDA, data preparation. *(selesai)*
 - **[M] Model:** desain baseline, XGBoost, dan LSTM beserta hypothesis space dan inductive bias. *(selesai)*
 - **[O] Optimization:** tuning, early stopping, validasi walk-forward, diagnosis training. *(tuning baseline, XGBoost, dan LSTM selesai)*
-- **[P] Performance:** evaluasi di test set, perbandingan model, analisis kesalahan, iterasi. *(evaluasi & analisis di `06_evaluation_comparison.ipynb` selesai; finalisasi laporan & video berjalan)*
+- **[P] Performance:** evaluasi di test set, perbandingan model, analisis kesalahan, iterasi. *(evaluasi & analisis di `06_evaluation_comparison.ipynb` selesai; laporan akhir dan video pembahasan sudah final)*
 
 ## 7. Penjelasan Notebook (01 – 06)
 
@@ -175,7 +175,9 @@ print(df.head())
 | `src/config.py` | Konfigurasi terpusat API live PIHPS (`https://api-harga-pangan-data-science.vercel.app`), ID komoditas `com_16`, dan 6 provinsi Jawa |
 | `src/api_pihps.py` | Klien API PIHPS (`/harga/historis`, maks 90 hari, tanpa `/harga/terbaru` demi konsistensi), reindex harian, `ffill`, agregasi Jawa, & cache `data/live/` |
 | `src/predict.py` | Membangun fitur hari terakhir ($t$) dan menghasilkan prediksi besok ($t+1$) dari model tersimpan dengan fallback `Naif` + logging ke `data/live/riwayat_prediksi.csv` |
-| `streamlitcabai/app.py` | Dashboard interaktif evaluasi model & halaman `11. Prediksi Live (API PIHPS)` serta pengisian otomatis harga terakhir Naif dari API |
+| `streamlitcabai/app.py` | Dashboard interaktif evaluasi model & halaman `11. Prediksi Live (API PIHPS)` yang menampilkan keempat model (Naif, Ridge, XGBoost, LSTM) dari harga terakhir API |
+
+**Aplikasi live:** dashboard sudah di-deploy di https://stream-qzfenkazwwecyrgnumpwk6.streamlit.app/ (dari fork `suppanikkaa/streamlitfork`). Data (10 CSV) dan 5 file model dimuat dari Google Drive saat start, tidak di-commit ke repo. API live utama `https://api-harga-pangan-data-science.vercel.app`, dengan cadangan `https://harga-pangan.fly.dev` lalu cache lokal.
 
 ## 8. Hasil Evaluasi (Validation Set & Test Set)
 
@@ -332,14 +334,17 @@ Library utama: `numpy`, `pandas`, `requests`, `scikit-learn`, `matplotlib`, `sea
 **Minggu 6 [P] (Saat Ini — Finalisasi)**
 - [x] Evaluasi empat model di *test set* (sekali, 225 hari) dan perbandingan dengan naif (`06_evaluation_comparison.ipynb`)
 - [x] Analisis kesalahan (`dekat_hari_raya`, per bulan, 10 galat terbesar) & tabel Umpan Balik Lifecycle
-- [x] Draf laporan akhir (`reports/laporan_akhir_proyek.md`) & rencana pengembangan multi-komoditas (`reports/plan_multi_commodity.md`)
-- [ ] Finalisasi laporan Google Docs, video pembahasan, dan presentasi
+- [x] Laporan akhir selesai (`reports/laporan-akhir-proyek-cabai.docx` + Google Docs)
+- [ ] Rencana pengembangan multi-komoditas (draf `plan_multi_commodity.md` masih di luar repo, belum di-commit)
+- [x] Finalisasi laporan Google Docs dan video pembahasan
+- [ ] Finalisasi presentasi (PPT masih draf 10 slide; slide 9 test set belum dimasukkan)
 
 ## 13. Referensi
 
-1. Amirudin, Prasetyo, S. A., & Triono, G. (2025). *[Judul lengkap, verifikasi dari dokumen asli]*. Universitas Budi Luhur.
-2. [Penulis]. (2026). *[Judul lengkap, verifikasi dari dokumen asli]*. Jurnal Informatika Terpadu, 12(1).
-3. Hyndman, R. J., & Athanasopoulos, G. (2021). *Forecasting: Principles and practice* (3rd ed.). OTexts. https://otexts.com/fpp3/
-4. Chen, T., & Guestrin, C. (2016). XGBoost: A scalable tree boosting system. *Proceedings of the 22nd ACM SIGKDD International Conference on Knowledge Discovery and Data Mining*, 785-794.
-5. Hochreiter, S., & Schmidhuber, J. (1997). Long short-term memory. *Neural Computation, 9*(8), 1735-1780.
-6. United Nations. (n.d.). *Transforming our world: The 2030 Agenda for Sustainable Development*. https://sdgs.un.org/2030agenda
+1. Hyndman, R. J., & Athanasopoulos, G. (2021). *Forecasting: Principles and practice* (3rd ed.). OTexts. https://otexts.com/fpp3/
+2. Chen, T., & Guestrin, C. (2016). XGBoost: A scalable tree boosting system. *Proceedings of the 22nd ACM SIGKDD International Conference on Knowledge Discovery and Data Mining*, 785-794.
+3. Hochreiter, S., & Schmidhuber, J. (1997). Long short-term memory. *Neural Computation, 9*(8), 1735-1780.
+4. United Nations. (n.d.). *Transforming our world: The 2030 Agenda for Sustainable Development*. https://sdgs.un.org/2030agenda
+5. Bank Indonesia. Pusat Informasi Harga Pangan Strategis Nasional (PIHPS). https://www.bi.go.id/hargapangan
+6. Open-Meteo. Historical Weather API. https://open-meteo.com
+7. Repository proyek ini: https://github.com/hannnzu/sdg2-food-commodity-prediction (README dan notebook 01–06).
