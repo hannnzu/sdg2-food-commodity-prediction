@@ -335,9 +335,7 @@ Library utama: `numpy`, `pandas`, `requests`, `scikit-learn`, `matplotlib`, `sea
 - [x] Evaluasi empat model di *test set* (sekali, 225 hari) dan perbandingan dengan naif (`06_evaluation_comparison.ipynb`)
 - [x] Analisis kesalahan (`dekat_hari_raya`, per bulan, 10 galat terbesar) & tabel Umpan Balik Lifecycle
 - [x] Laporan akhir selesai (`reports/laporan-akhir-proyek-cabai.docx` + Google Docs)
-- [ ] Rencana pengembangan multi-komoditas (draf `plan_multi_commodity.md` masih di luar repo, belum di-commit)
 - [x] Finalisasi laporan Google Docs dan video pembahasan
-- [ ] Finalisasi presentasi (PPT masih draf 10 slide; slide 9 test set belum dimasukkan)
 
 ## 13. Referensi
 
