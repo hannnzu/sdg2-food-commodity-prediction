@@ -225,21 +225,15 @@ def _compute_persistence_arrays(
     return streak, last_nz_pct, gap_days
 
 
-def build_stage2_features(
+def _build_features_core(
     panel_df: pd.DataFrame,
-    max_target_date: pd.Timestamp = DEFAULT_MAX_TARGET_DATE,
+    max_target_date: pd.Timestamp,
     train_end: pd.Timestamp = TRAIN_END,
     val_start: pd.Timestamp = VAL_START,
     val_end: pd.Timestamp = VAL_END,
-    validate_counts: bool = True,
-) -> Stage2Result:
-    """Build leakage-free Stage 2 feature table up to max_target_date (no test rows)."""
-    if pd.Timestamp(max_target_date) > val_end:
-        raise ValueError(
-            f"Tahap 2 melarang pembuatan baris test: max_target_date ({pd.Timestamp(max_target_date).date()}) > {val_end.date()}."
-        )
-
-    # Strictly truncate panel at max_target_date so test dates (> val_end) are never touched
+) -> tuple[pd.DataFrame, int]:
+    """Internal shared builder for causal features up to max_target_date."""
+    # Truncate panel at max_target_date so dates after max_target_date are never touched
     work = panel_df.copy()
     work["date"] = pd.to_datetime(work["date"])
     work = work.loc[work["date"] <= pd.Timestamp(max_target_date)].sort_values(
@@ -322,7 +316,6 @@ def build_stage2_features(
         df_s["other_provinces_pct_change_1"] = (other_mean - other_mean.shift(1)) / other_mean.shift(1)
 
         # Filter out last row (where target_date is NaT / > max_target_date) and warm-up (< 30 daily changes)
-        # Note: diff_1 starts at index 1, so zero_change_share_30 is non-NaN starting at index 30 (30 changes: idx 1..30)
         valid_mask = df_s["target_date"].notna() & df_s["zero_change_share_30"].notna()
         warmup_dropped = int((df_s["target_date"].notna() & ~df_s["zero_change_share_30"].notna()).sum())
         warmup_dropped_counts.append(warmup_dropped)
@@ -351,25 +344,52 @@ def build_stage2_features(
     ordered_cols = list(METADATA_COLUMNS) + list(CATEGORICAL_COLUMNS) + list(FEATURE_COLUMNS)
     features_df = features_df[ordered_cols].copy()
 
-    # Mandatory hard assertions
-    if (features_df["target_date"] > pd.Timestamp(val_end)).any():
-        raise AssertionError("Terdapat baris target_date > 2025-07-02 (kebocoran periode test).")
-    if (features_df["split"] == "test").any():
-        raise AssertionError("Terdapat baris berlabel split='test' pada Tahap 2.")
     if not ((features_df["target_date"] - features_df["feature_date"]).dt.days == 1).all():
         raise AssertionError("Ditemukan baris dengan target_date != feature_date + 1 hari.")
 
     num_mat = features_df[list(FEATURE_COLUMNS)].to_numpy(dtype=np.float64)
     if np.isnan(num_mat).any():
-        raise AssertionError("Ditemukan NaN pada fitur numerik Tahap 2.")
+        raise AssertionError("Ditemukan NaN pada fitur numerik.")
     if not np.isfinite(num_mat).all():
-        raise AssertionError("Ditemukan +/-inf pada fitur numerik Tahap 2.")
+        raise AssertionError("Ditemukan +/-inf pada fitur numerik.")
     if features_df[list(CATEGORICAL_COLUMNS) + list(METADATA_COLUMNS)].isna().any().any():
         raise AssertionError("Ditemukan NaN pada kolom kategorikal atau metadata.")
 
     for forbidden in ("is_observed_target", "y_price", "y_diff", "feature_date", "target_date", "split"):
         if forbidden in FEATURE_COLUMNS or forbidden in CATEGORICAL_COLUMNS:
             raise AssertionError(f"Kolom metadata '{forbidden}' bocor ke daftar fitur.")
+
+    warmup_per_series = int(warmup_dropped_counts[0]) if warmup_dropped_counts else 0
+    return features_df, warmup_per_series
+
+
+def build_stage2_features(
+    panel_df: pd.DataFrame,
+    max_target_date: pd.Timestamp = DEFAULT_MAX_TARGET_DATE,
+    train_end: pd.Timestamp = TRAIN_END,
+    val_start: pd.Timestamp = VAL_START,
+    val_end: pd.Timestamp = VAL_END,
+    validate_counts: bool = True,
+) -> Stage2Result:
+    """Build leakage-free Stage 2 feature table up to max_target_date (no test rows)."""
+    if pd.Timestamp(max_target_date) > val_end:
+        raise ValueError(
+            f"Tahap 2 melarang pembuatan baris test: max_target_date ({pd.Timestamp(max_target_date).date()}) > {val_end.date()}."
+        )
+
+    features_df, warmup_per_series = _build_features_core(
+        panel_df=panel_df,
+        max_target_date=pd.Timestamp(max_target_date),
+        train_end=train_end,
+        val_start=val_start,
+        val_end=val_end,
+    )
+
+    # Mandatory hard assertions
+    if (features_df["target_date"] > pd.Timestamp(val_end)).any():
+        raise AssertionError("Terdapat baris target_date > 2025-07-02 (kebocoran periode test).")
+    if (features_df["split"] == "test").any():
+        raise AssertionError("Terdapat baris berlabel split='test' pada Tahap 2.")
 
     if validate_counts:
         if features_df["feature_date"].min() != FEATURE_START_MIN:
@@ -398,7 +418,6 @@ def build_stage2_features(
 
     dictionary_df = build_feature_dictionary()
     audit_df = build_feature_audit(features_df)
-    warmup_per_series = int(warmup_dropped_counts[0]) if warmup_dropped_counts else 0
 
     return Stage2Result(
         features_df=features_df,
@@ -406,6 +425,37 @@ def build_stage2_features(
         audit_df=audit_df,
         warmup_dropped_per_series=warmup_per_series,
     )
+
+
+def build_full_panel_features(
+    panel_df: pd.DataFrame,
+    max_target_date: pd.Timestamp = END_DATE,
+    train_end: pd.Timestamp = TRAIN_END,
+    val_start: pd.Timestamp = VAL_START,
+    val_end: pd.Timestamp = VAL_END,
+    validate_counts: bool = True,
+) -> pd.DataFrame:
+    """Build full causal feature table (train + validation + test) for Stage 4 only."""
+    features_df, _ = _build_features_core(
+        panel_df=panel_df,
+        max_target_date=pd.Timestamp(max_target_date),
+        train_end=train_end,
+        val_start=val_start,
+        val_end=val_end,
+    )
+
+    if validate_counts:
+        counts = features_df.groupby(["commodity", "province", "split"]).size().unstack(fill_value=0)
+        if len(counts) != EXPECTED_SERIES_COUNT:
+            raise AssertionError(f"Jumlah deret fitur lengkap harus {EXPECTED_SERIES_COUNT}, ditemukan {len(counts)}.")
+        if not (counts["train"] == EXPECTED_TRAIN_ROWS_PER_SERIES).all():
+            raise AssertionError("Jumlah baris train per deret di fitur lengkap tidak sesuai 1022.")
+        if not (counts["validation"] == EXPECTED_VAL_ROWS_PER_SERIES).all():
+            raise AssertionError("Jumlah baris validation per deret di fitur lengkap tidak sesuai 226.")
+        if not (counts["test"] == 225).all():
+            raise AssertionError(f"Jumlah baris test per deret harus 225, ditemukan {counts['test'].unique()}.")
+
+    return features_df
 
 
 def build_feature_dictionary() -> pd.DataFrame:
