@@ -1,0 +1,61 @@
+commodity,province,source_file,source_rows,calendar_rows,observed_rows,ffilled_rows,ffilled_pct,date_min,date_max,duplicate_dates,missing_after_ffill,nonpositive_count,fractional_value_count,price_min_train_val,price_median_train_val,price_max_train_val
+beras,Banten,final_komoditas_tradisional_beras_2022_2026.csv,1415,1504,1415,89,5.9176,2022-01-01,2026-02-12,0,0,0,22,11250.0,14500.0,16750.0
+beras,DKI Jakarta,final_komoditas_tradisional_beras_2022_2026.csv,1415,1504,1415,89,5.9176,2022-01-01,2026-02-12,0,0,0,26,12600.0,15200.0,16150.0
+beras,Jawa Barat,final_komoditas_tradisional_beras_2022_2026.csv,1415,1504,1415,89,5.9176,2022-01-01,2026-02-12,0,0,0,18,11250.0,13950.0,15850.0
+beras,Jawa Tengah,final_komoditas_tradisional_beras_2022_2026.csv,1415,1504,1415,89,5.9176,2022-01-01,2026-02-12,0,0,0,14,10900.0,13750.0,15600.0
+beras,DI Yogyakarta,final_komoditas_tradisional_beras_2022_2026.csv,1415,1504,1415,89,5.9176,2022-01-01,2026-02-12,0,0,0,18,11249.780218243108,13800.0,15400.0
+beras,Jawa Timur,final_komoditas_tradisional_beras_2022_2026.csv,1415,1504,1415,89,5.9176,2022-01-01,2026-02-12,0,0,0,14,10450.0,13650.0,15400.0
+gula_pasir,Banten,final_komoditas_tradisional_gula_pasir_2022_2026.csv,1415,1504,1415,89,5.9176,2022-01-01,2026-02-12,0,0,0,18,13450.0,16250.0,19200.0
+gula_pasir,DKI Jakarta,final_komoditas_tradisional_gula_pasir_2022_2026.csv,1415,1504,1415,89,5.9176,2022-01-01,2026-02-12,0,0,0,24,14150.0,15875.0,19800.0
+gula_pasir,Jawa Barat,final_komoditas_tradisional_gula_pasir_2022_2026.csv,1415,1504,1415,89,5.9176,2022-01-01,2026-02-12,0,0,0,18,13800.0,15900.0,18850.0
+gula_pasir,Jawa Tengah,final_komoditas_tradisional_gula_pasir_2022_2026.csv,1415,1504,1415,89,5.9176,2022-01-01,2026-02-12,0,0,0,14,13250.0,15775.0,19100.0
+gula_pasir,DI Yogyakarta,final_komoditas_tradisional_gula_pasir_2022_2026.csv,1415,1504,1415,89,5.9176,2022-01-01,2026-02-12,0,0,0,10,12950.0,15350.0,18450.0
+gula_pasir,Jawa Timur,final_komoditas_tradisional_gula_pasir_2022_2026.csv,1415,1504,1415,89,5.9176,2022-01-01,2026-02-12,0,0,0,14,12950.0,15150.0,18050.0
+minyak_goreng,Banten,final_komoditas_tradisional_minyak_goreng_2022_2026.csv,1415,1504,1415,89,5.9176,2022-01-01,2026-02-12,0,0,0,23,16650.0,18050.0,22400.0
+minyak_goreng,DKI Jakarta,final_komoditas_tradisional_minyak_goreng_2022_2026.csv,1415,1504,1415,89,5.9176,2022-01-01,2026-02-12,0,0,0,27,18049.92277375216,19250.0,24300.0
+minyak_goreng,Jawa Barat,final_komoditas_tradisional_minyak_goreng_2022_2026.csv,1415,1504,1415,89,5.9176,2022-01-01,2026-02-12,0,0,0,18,17150.0,18500.0,24500.0
+minyak_goreng,Jawa Tengah,final_komoditas_tradisional_minyak_goreng_2022_2026.csv,1415,1504,1415,89,5.9176,2022-01-01,2026-02-12,0,0,0,14,17050.0,18000.0,23850.0
+minyak_goreng,DI Yogyakarta,final_komoditas_tradisional_minyak_goreng_2022_2026.csv,1415,1504,1415,89,5.9176,2022-01-01,2026-02-12,0,0,0,17,16650.0,17750.0,21349.490461756515
+minyak_goreng,Jawa Timur,final_komoditas_tradisional_minyak_goreng_2022_2026.csv,1415,1504,1415,89,5.9176,2022-01-01,2026-02-12,0,0,0,14,16150.0,18200.0,23600.0
+daging_sapi,Banten,final_komoditas_tradisional_daging_sapi_2022_2026.csv,1415,1504,1415,89,5.9176,2022-01-01,2026-02-12,0,0,0,16,128750.0,137500.0,153350.0
+daging_sapi,DKI Jakarta,final_komoditas_tradisional_daging_sapi_2022_2026.csv,1415,1504,1415,89,5.9176,2022-01-01,2026-02-12,0,0,0,27,125000.0,140850.0,150058.63443987825
+daging_sapi,Jawa Barat,final_komoditas_tradisional_daging_sapi_2022_2026.csv,1415,1504,1415,89,5.9176,2022-01-01,2026-02-12,0,0,0,18,132000.0,140300.0,154950.0
+daging_sapi,Jawa Tengah,final_komoditas_tradisional_daging_sapi_2022_2026.csv,1415,1504,1415,89,5.9176,2022-01-01,2026-02-12,0,0,0,13,119100.0,128050.0,138600.0
+daging_sapi,DI Yogyakarta,final_komoditas_tradisional_daging_sapi_2022_2026.csv,1415,1504,1415,89,5.9176,2022-01-01,2026-02-12,0,0,0,4,119400.0,136250.0,141250.0
+daging_sapi,Jawa Timur,final_komoditas_tradisional_daging_sapi_2022_2026.csv,1415,1504,1415,89,5.9176,2022-01-01,2026-02-12,0,0,0,14,112250.0,118300.0,125450.0
+daging_ayam,Banten,final_komoditas_tradisional_daging_ayam_2022_2026.csv,1415,1504,1415,89,5.9176,2022-01-01,2026-02-12,0,0,0,23,33500.0,37850.0,46100.0
+daging_ayam,DKI Jakarta,final_komoditas_tradisional_daging_ayam_2022_2026.csv,1415,1504,1415,89,5.9176,2022-01-01,2026-02-12,0,0,0,27,33300.0,36650.0,44500.0
+daging_ayam,Jawa Barat,final_komoditas_tradisional_daging_ayam_2022_2026.csv,1415,1504,1415,89,5.9176,2022-01-01,2026-02-12,0,0,0,18,32300.0,35950.0,43550.0
+daging_ayam,Jawa Tengah,final_komoditas_tradisional_daging_ayam_2022_2026.csv,1415,1504,1415,89,5.9176,2022-01-01,2026-02-12,0,0,0,14,30900.0,34700.0,41500.0
+daging_ayam,DI Yogyakarta,final_komoditas_tradisional_daging_ayam_2022_2026.csv,1415,1504,1415,89,5.9176,2022-01-01,2026-02-12,0,0,0,19,28500.0,35250.0,41750.0
+daging_ayam,Jawa Timur,final_komoditas_tradisional_daging_ayam_2022_2026.csv,1415,1504,1415,89,5.9176,2022-01-01,2026-02-12,0,0,0,14,28550.0,34000.0,41950.0
+telur_ayam,Banten,final_komoditas_tradisional_telur_ayam_2022_2026.csv,1415,1504,1415,89,5.9176,2022-01-01,2026-02-12,0,0,0,23,19850.0,27750.0,32600.0
+telur_ayam,DKI Jakarta,final_komoditas_tradisional_telur_ayam_2022_2026.csv,1415,1504,1415,89,5.9176,2022-01-01,2026-02-12,0,0,0,27,20500.0,27850.0,32650.0
+telur_ayam,Jawa Barat,final_komoditas_tradisional_telur_ayam_2022_2026.csv,1415,1504,1415,89,5.9176,2022-01-01,2026-02-12,0,0,0,18,19950.0,27850.0,32250.0
+telur_ayam,Jawa Tengah,final_komoditas_tradisional_telur_ayam_2022_2026.csv,1415,1504,1415,89,5.9176,2022-01-01,2026-02-12,0,0,0,14,19550.0,26825.0,32000.0
+telur_ayam,DI Yogyakarta,final_komoditas_tradisional_telur_ayam_2022_2026.csv,1415,1504,1415,89,5.9176,2022-01-01,2026-02-12,0,0,0,19,19250.0,27250.0,32250.0
+telur_ayam,Jawa Timur,final_komoditas_tradisional_telur_ayam_2022_2026.csv,1415,1504,1415,89,5.9176,2022-01-01,2026-02-12,0,0,0,14,18250.0,26550.0,31450.0
+bawang_merah,Banten,final_komoditas_tradisional_bawang_merah_2022_2026.csv,1415,1504,1415,89,5.9176,2022-01-01,2026-02-12,0,0,0,23,21650.0,36350.0,73600.0
+bawang_merah,DKI Jakarta,final_komoditas_tradisional_bawang_merah_2022_2026.csv,1415,1504,1415,89,5.9176,2022-01-01,2026-02-12,0,0,0,27,30850.0,40850.0,81650.0
+bawang_merah,Jawa Barat,final_komoditas_tradisional_bawang_merah_2022_2026.csv,1415,1504,1415,89,5.9176,2022-01-01,2026-02-12,0,0,0,18,23500.0,35375.0,71300.0
+bawang_merah,Jawa Tengah,final_komoditas_tradisional_bawang_merah_2022_2026.csv,1415,1504,1415,89,5.9176,2022-01-01,2026-02-12,0,0,0,14,20050.0,33648.9200847667,69000.0
+bawang_merah,DI Yogyakarta,final_komoditas_tradisional_bawang_merah_2022_2026.csv,1415,1504,1415,89,5.9176,2022-01-01,2026-02-12,0,0,0,19,24499.660973693597,34500.0,60000.0
+bawang_merah,Jawa Timur,final_komoditas_tradisional_bawang_merah_2022_2026.csv,1415,1504,1415,89,5.9176,2022-01-01,2026-02-12,0,0,0,14,18950.0,33125.0,71300.0
+bawang_putih,Banten,final_komoditas_tradisional_bawang_putih_2022_2026.csv,1415,1504,1415,89,5.9176,2022-01-01,2026-02-12,0,0,0,23,23100.0,39000.0,51100.0
+bawang_putih,DKI Jakarta,final_komoditas_tradisional_bawang_putih_2022_2026.csv,1415,1504,1415,89,5.9176,2022-01-01,2026-02-12,0,0,0,27,33650.0,45500.0,62500.0
+bawang_putih,Jawa Barat,final_komoditas_tradisional_bawang_putih_2022_2026.csv,1415,1504,1415,89,5.9176,2022-01-01,2026-02-12,0,0,0,18,26800.0,39675.0,50500.0
+bawang_putih,Jawa Tengah,final_komoditas_tradisional_bawang_putih_2022_2026.csv,1415,1504,1415,89,5.9176,2022-01-01,2026-02-12,0,0,0,14,23600.0,36400.0,48450.0
+bawang_putih,DI Yogyakarta,final_komoditas_tradisional_bawang_putih_2022_2026.csv,1415,1504,1415,89,5.9176,2022-01-01,2026-02-12,0,0,0,16,26500.0,40250.0,48750.0
+bawang_putih,Jawa Timur,final_komoditas_tradisional_bawang_putih_2022_2026.csv,1415,1504,1415,89,5.9176,2022-01-01,2026-02-12,0,0,0,14,18400.0,33550.0,40900.0
+cabai_merah,Banten,final_komoditas_tradisional_cabai_merah_2022_2026.csv,1417,1504,1417,87,5.7846,2022-01-01,2026-02-12,0,0,0,25,27250.0,45400.0,119900.0
+cabai_merah,DKI Jakarta,final_komoditas_tradisional_cabai_merah_2022_2026.csv,1417,1504,1417,87,5.7846,2022-01-01,2026-02-12,0,0,0,29,34150.0,52900.0,132500.0
+cabai_merah,Jawa Barat,final_komoditas_tradisional_cabai_merah_2022_2026.csv,1417,1504,1417,87,5.7846,2022-01-01,2026-02-12,0,0,0,20,24500.0,47125.0,114950.0
+cabai_merah,Jawa Tengah,final_komoditas_tradisional_cabai_merah_2022_2026.csv,1417,1504,1417,87,5.7846,2022-01-01,2026-02-12,0,0,0,16,19350.0,37950.0,86450.0
+cabai_merah,DI Yogyakarta,final_komoditas_tradisional_cabai_merah_2022_2026.csv,1417,1504,1417,87,5.7846,2022-01-01,2026-02-12,0,0,0,21,20400.0,41250.0,94400.0
+cabai_merah,Jawa Timur,final_komoditas_tradisional_cabai_merah_2022_2026.csv,1417,1504,1417,87,5.7846,2022-01-01,2026-02-12,0,0,0,16,15600.0,34975.0,91350.0
+cabai_rawit,Banten,final_komoditas_tradisional_cabai_rawit_2022_2026.csv,1417,1504,1417,87,5.7846,2022-01-01,2026-02-12,0,0,0,25,29200.0,48225.0,111600.0
+cabai_rawit,DKI Jakarta,final_komoditas_tradisional_cabai_rawit_2022_2026.csv,1417,1504,1417,87,5.7846,2022-01-01,2026-02-12,0,0,0,29,35400.0,54600.0,114850.0
+cabai_rawit,Jawa Barat,final_komoditas_tradisional_cabai_rawit_2022_2026.csv,1417,1504,1417,87,5.7846,2022-01-01,2026-02-12,0,0,0,20,31900.0,49575.0,103550.0
+cabai_rawit,Jawa Tengah,final_komoditas_tradisional_cabai_rawit_2022_2026.csv,1417,1504,1417,87,5.7846,2022-01-01,2026-02-12,0,0,0,16,21350.0,36450.0,78000.0
+cabai_rawit,DI Yogyakarta,final_komoditas_tradisional_cabai_rawit_2022_2026.csv,1417,1504,1417,87,5.7846,2022-01-01,2026-02-12,0,0,0,21,26900.0,41900.0,88750.0
+cabai_rawit,Jawa Timur,final_komoditas_tradisional_cabai_rawit_2022_2026.csv,1417,1504,1417,87,5.7846,2022-01-01,2026-02-12,0,0,0,16,19650.0,32100.0,78700.0
