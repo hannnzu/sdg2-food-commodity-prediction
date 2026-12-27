@@ -343,3 +343,64 @@ Library utama: `numpy`, `pandas`, `requests`, `scikit-learn`, `matplotlib`, `sea
 4. Chen, T., & Guestrin, C. (2016). XGBoost: A scalable tree boosting system. *Proceedings of the 22nd ACM SIGKDD International Conference on Knowledge Discovery and Data Mining*, 785-794.
 5. Hochreiter, S., & Schmidhuber, J. (1997). Long short-term memory. *Neural Computation, 9*(8), 1735-1780.
 6. United Nations. (n.d.). *Transforming our world: The 2030 Agenda for Sustainable Development*. https://sdgs.un.org/2030agenda
+
+---
+
+## 14. Pengembangan Lanjutan: Panel Multi-Komoditas 10×6 (`feature/panel-10x6`)
+
+> **Status Branch:** Pengembangan ini berada pada branch `feature/panel-10x6` (**belum di-merge ke `main`** dan **belum di-deploy**). Seluruh bagian proyek UAS sebelumnya (Bagian 1–13 dan `streamlitcabai/`) dipertahankan tanpa perubahan.
+
+### 14.1 Tujuan & Cakupan
+Memperluas peramalan harga harian H+1 ($t \to t+1$) dari 1 komoditas agregat menjadi panel **10 komoditas pasar tradisional × 6 provinsi di Pulau Jawa = 60 deret komoditas-provinsi** (`beras`, `gula_pasir`, `minyak_goreng`, `daging_sapi`, `daging_ayam`, `telur_ayam`, `bawang_merah`, `bawang_putih`, `cabai_merah`, `cabai_rawit`) untuk keperluan penulisan artikel ilmiah.
+
+### 14.2 Protokol Split & Anti-Leakage
+- **Panel kontinu:** 1.504 hari kalender per deret (`2022-01-01` s.d. `2026-02-12`, total 90.240 baris) dengan *forward-fill* terisolasi per deret hanya dari masa lalu, serta penanda `is_observed`.
+- **Fitur Tahap 2 (29 numerik + 2 kategorikal):** 9 dasar, 6 relatif/skala-bebas, 7 persistensi, 2 spasial antar-provinsi pada hari $t$, 5 kalender `target_date` (diketahui sebelumnya), dan `commodity`/`province` (tanpa fitur cuaca). Setelah *warm-up* 30 hari dibuang, fitur tersedia mulai `target_date = 2022-02-01`.
+- **Split kronologis berbasis `target_date`:**
+  - **Train:** `2022-02-01` s.d. `2024-11-18` (1.022 baris/deret; 57.204 baris *observed* untuk training & 3-fold CV).
+  - **Validation:** `2024-11-19` s.d. `2025-07-02` (226 kalender / 217 *observed* per deret = 13.020 baris; dipakai **hanya** untuk seleksi strategi).
+  - **Test:** `2025-07-03` s.d. `2026-02-12` (225 kalender / 217 *observed* per deret = 13.020 baris; dievaluasi **satu kali saja** pada Tahap 4).
+- **Training & Evaluasi Observed-Only:** Baris target hasil *forward-fill* (`is_observed_target = False`) dikeluarkan dari pelatihan dan metrik utama agar akurasi tidak terinflasi oleh galat nol artifisial.
+
+### 14.3 Strategi yang Dibandingkan
+1. **`local_xgb`:** 60 model XGBoost terpisah (target `y_diff`, 29 fitur numerik).
+2. **`global_xgb`:** 1 model XGBoost global (target `y_pct = y_diff / price_t`, 20 fitur relatif/persistensi/spasial/kalender + one-hot tetap 10 komoditas & 6 provinsi).
+3. **`per_commodity_xgb` (Utama):** 10 model XGBoost per komoditas (target `y_pct`, 20 fitur relatif + one-hot 6 provinsi) — terpilih dari validation Tahap 3.
+4. **`global_ridge`:** 1 Ridge global sebagai pembanding linear (fitur & target sama dengan `global_xgb`, `StandardScaler` di-fit hanya pada data latih).
+5. **`selective_hybrid` (Sekunder Pra-Terdaftar):** memakai prediksi `global_xgb` hanya untuk 4 komoditas volatil (`cabai_merah`, `cabai_rawit`, `telur_ayam`, `bawang_merah`), dan baseline `naive` (`price_t`) untuk 6 komoditas lainnya (ditetapkan di muka dari hasil validation sebelum test dibuka).
+6. **`naive`:** baseline persistensi ($\hat{y}_{t+1} = \text{price}_t$).
+
+### 14.4 Hasil Akhir Test Set (60 Deret × 217 Hari Observed)
+Model final di-refit pada gabungan `train + validation observed` (70.224 baris) dengan hyperparameter terpilih dari CV train (`n_jobs=1`, `random_state=42`):
+
+| Strategi | Median Perbaikan vs Naif (%) | Mean Perbaikan (%) | Deret Menang / 60 | Median MAE (Rp/kg) | Median MAPE (%) | Median MASE |
+|---|---:|---:|---:|---:|---:|---:|
+| **`selective_hybrid`** | **+0,00%** | **+2,09%** | **18 / 60** | **84,24** | **0,2658%** | **0,5875** |
+| `naive` | +0,00% | +0,00% | 0 / 60 | 85,94 | 0,2691% | 0,6309 |
+| **`per_commodity_xgb` (Utama)** | **-1,65%** | **-1,16%** | **18 / 60** | **88,26** | **0,2810%** | **0,5939** |
+| `local_xgb` | -1,76% | -5,62% | 17 / 60 | 86,08 | 0,2722% | 0,6212 |
+| `global_xgb` | -5,47% | -9,45% | 22 / 60 | 85,57 | 0,2702% | 0,6591 |
+| `global_ridge` | -38,21% | -211,34% | 7 / 60 | 153,24 | 0,3732% | 0,9947 |
+
+### 14.5 Temuan Utama & Caveat
+- **Persistensi komoditas stabil:** Komoditas ber-persistensi tinggi (`beras`, `gula_pasir`, `minyak_goreng`, `daging_sapi`, `bawang_putih`) memiliki tingkat *zero-change* tinggi sehingga sangat sulit dikalahkan oleh regresi penuh; keunggulan model ML terkonsentrasi pada komoditas volatil (`cabai_rawit`, `cabai_merah`, `bawang_merah`, dan `daging_ayam`/`telur_ayam`).
+- **Keunggulan `selective_hybrid`:** Penerapan model ML hanya pada komoditas volatil yang tervalidasi meningkatkan rata-rata perbaikan test menjadi **+2,09%** tanpa merusak akurasi pada komoditas stabil.
+- **Caveat Data & Metodologi:** (1) File sumber berasal dari `Cleaned_After_Imputation` dan mengandung 1.126 nilai pecahan dengan metode imputasi penyedia yang tidak terdokumentasi; (2) fitur spasial mengasumsikan harga 5 provinsi lain pada hari $t$ tersedia saat prediksi $t+1$ dibuat; (3) model final di-refit pada `train+validation observed` setelah konfigurasi dibekukan; (4) `n_jobs=1` wajib dipakai pada XGBoost untuk determinisme antar-mesin.
+
+### 14.6 Reproduksi Tahap 1–4 & Dashboard Results Explorer
+1. Jalankan seluruh unit test (15 test):
+   ```bash
+   python -m unittest discover -s tests -v
+   ```
+2. Jalankan pipeline bertahap (Tahap 1–4):
+   ```bash
+   python scripts/build_panel_stage1.py
+   python scripts/build_panel_stage2.py
+   python scripts/run_panel_stage3.py
+   python scripts/run_panel_stage4.py
+   ```
+3. Jalankan dashboard **Results Explorer** panel 10×6 (membaca artefak `reports/`, tanpa memodifikasi `streamlitcabai/`):
+   ```bash
+   pip install -r streamlit_panel/requirements.txt
+   streamlit run streamlit_panel/app.py
+   ```
