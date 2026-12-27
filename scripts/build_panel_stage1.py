@@ -130,7 +130,8 @@ def write_stage1_summary(
         "",
         "## 5. Caveat Kualitas Data (`Cleaned_After_Imputation`)",
         f"- Seluruh 10 file sumber berasal dari folder `Cleaned_After_Imputation` dan seluruhnya mengandung nilai pecahan "
-        f"(92 s.d. 127 entri pecahan per komoditas di 6 provinsi Jawa, total {int(audit_df['fractional_value_count'].sum()):,} entri pecahan). "
+        f"({int(ffill_per_comm['fractional_values_6prov'].min())} s.d. {int(ffill_per_comm['fractional_values_6prov'].max())} "
+        f"entri pecahan per komoditas di 6 provinsi Jawa, total {int(audit_df['fractional_value_count'].sum()):,} entri pecahan). "
         "Hal ini mengindikasikan sebagian nilai di file sumber kemungkinan telah diimputasi sebelumnya oleh penyedia dataset dengan metode yang tidak terdokumentasi.",
         "- Data sumber ini **tidak boleh diklaim sebagai data mentah murni**; nilai `is_observed = True` berarti tanggal tersebut tercatat "
         "di file `Cleaned_After_Imputation`, sedangkan `is_observed = False` menandai hari kalender tambahan hasil `reindex` + `forward-fill` internal.",

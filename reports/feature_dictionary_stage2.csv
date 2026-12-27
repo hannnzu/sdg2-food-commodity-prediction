@@ -1,0 +1,32 @@
+feature,group,definition,window_days,information_up_to,dtype
+price_t,A_dasar,Harga panel pada hari t (Rp/kg),1,t,float64
+lag_1,A_dasar,Harga panel pada t-1,2,t,float64
+lag_2,A_dasar,Harga panel pada t-2,3,t,float64
+lag_7,A_dasar,Harga panel pada t-7,8,t,float64
+roll_mean_7,A_dasar,Rata-rata bergerak harga 7 hari berakhir di t (inklusif),7,t,float64
+roll_std_7,A_dasar,Simpangan baku bergerak harga 7 hari (ddof=1) berakhir di t,7,t,float64
+roll_mean_14,A_dasar,Rata-rata bergerak harga 14 hari berakhir di t (inklusif),14,t,float64
+roll_std_14,A_dasar,Simpangan baku bergerak harga 14 hari (ddof=1) berakhir di t,14,t,float64
+diff_1,A_dasar,Selisih harga harian price_t - price_{t-1},2,t,float64
+ratio_roll_mean_7,B_relatif,Rasio price_t / roll_mean_7,7,t,float64
+ratio_roll_mean_14,B_relatif,Rasio price_t / roll_mean_14,14,t,float64
+pct_change_1,B_relatif,Perubahan relatif harian (price_t - price_{t-1}) / price_{t-1},2,t,float64
+pct_change_7,B_relatif,Perubahan relatif mingguan (price_t - price_{t-7}) / price_{t-7},8,t,float64
+rel_roll_std_7,B_relatif,Volatilitas relatif 7 hari (roll_std_7 / roll_mean_7),7,t,float64
+rel_roll_std_14,B_relatif,Volatilitas relatif 14 hari (roll_std_14 / roll_mean_14),14,t,float64
+unchanged_streak_days,C_persistensi,Jumlah hari berturut-turut hingga t tanpa perubahan harga (0 jika berubah),1,t,int64
+last_nonzero_change_pct,C_persistensi,pct_change_1 pada hari perubahan harga terakhir <= t (0.0 jika belum pernah berubah),1,t,float64
+zero_change_share_7,C_persistensi,Proporsi perubahan harian bernilai 0 pada 7 perubahan terakhir hingga t,8,t,float64
+zero_change_share_14,C_persistensi,Proporsi perubahan harian bernilai 0 pada 14 perubahan terakhir hingga t,15,t,float64
+zero_change_share_30,C_persistensi,Proporsi perubahan harian bernilai 0 pada 30 perubahan terakhir hingga t,31,t,float64
+gap_days_since_observed,C_persistensi,Jumlah hari sejak tanggal observed terakhir <= t (0 jika is_observed_t=1),1,t,int64
+is_observed_t,C_persistensi,Flag apakah harga pada hari t berasal dari tanggal sumber (1) atau ffill (0),1,t,int64
+price_ratio_other_provinces,D_spasial,Rasio price_t terhadap rata-rata harga komoditas sama di 5 provinsi lain pada hari t,1,t,float64
+other_provinces_pct_change_1,D_spasial,Perubahan persen rata-rata harga 5 provinsi lain dari t-1 ke t,2,t,float64
+dow_target,E_kalender_target,Hari dalam minggu target_date (0=Senin .. 6=Minggu),0,target_date (calendar only),int64
+month_target,E_kalender_target,Bulan kalender target_date (1..12),0,target_date (calendar only),int64
+month_sin_target,E_kalender_target,Transformasi sinus siklik bulan target_date,0,target_date (calendar only),float64
+month_cos_target,E_kalender_target,Transformasi kosinus siklik bulan target_date,0,target_date (calendar only),float64
+dekat_hari_raya_target,E_kalender_target,Indikator jarak <= 7 hari dari hari raya pada target_date (src/features.py),0,target_date (calendar only),int64
+commodity,F_kategorikal,Slug komoditas pangan (belum di-encode),0,t,str
+province,F_kategorikal,Nama provinsi Pulau Jawa (belum di-encode),0,t,str
