@@ -1,0 +1,51 @@
+{
+  "stage": 8,
+  "experiment": "split_conformal_intervals_two_stage",
+  "seed": 42,
+  "n_splits_cv": 3,
+  "n_train_observed": 57204,
+  "n_calibration_oof": 42744,
+  "n_val_observed": 13020,
+  "max_target_date_processed": "2025-07-02",
+  "test_touched": false,
+  "models": {
+    "calibrated_hard": {
+      "threshold_calibrated_prob": 0.65,
+      "regressor": "global_xgb Stage 3 config, all train observed"
+    },
+    "weighted_hard": {
+      "threshold_raw_prob": 0.85,
+      "changed_row_weight": 2.0,
+      "regressor": "global_xgb Stage 3 config, weighted changed rows"
+    },
+    "classifier_params": {
+      "max_depth": 3,
+      "learning_rate": 0.05
+    },
+    "scale_pos_weight_final": 1.5706196917269581
+  },
+  "conformal": {
+    "method": "split conformal, finite-sample quantile ceil((n+1)*level)/n",
+    "score": "|y_price - pred| / price_t",
+    "calibration_source": "OOF residuals from chronological 3-fold CV inside train only; validation never used for calibration",
+    "variants": [
+      "global",
+      "per_commodity",
+      "gate_conditional"
+    ],
+    "levels": [
+      0.8,
+      0.9
+    ],
+    "interval": "pred +/- q*price_t, lower clipped at 0, contains pred",
+    "caveat": "Isotonic calibrator fit on pooled OOF and applied back to OOF rows for calibrated_hard gate assignment; classifier/regressor OOF predictions are honest, gate assignment slightly in-sample. Coverage guarantee is marginal under exchangeability; time-series drift can break it, hence empirical validation coverage reported."
+  },
+  "runtime_sec": 18.63,
+  "library_versions": {
+    "python": "3.12.3",
+    "pandas": "2.2.2",
+    "numpy": "2.4.6",
+    "scikit_learn": "1.5.0",
+    "xgboost": "3.5.0"
+  }
+}
