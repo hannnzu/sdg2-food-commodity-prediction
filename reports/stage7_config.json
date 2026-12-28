@@ -1,0 +1,115 @@
+{
+  "stage": 7,
+  "experiment": "two_stage_refinements_soft_changed_weighted_calibrated",
+  "seed": 42,
+  "n_splits_cv": 3,
+  "n_train_observed": 57204,
+  "n_train_changed_observed": 22253,
+  "n_val_observed": 13020,
+  "max_target_date_processed": "2025-07-02",
+  "test_touched": false,
+  "features": [
+    "ratio_roll_mean_7",
+    "ratio_roll_mean_14",
+    "pct_change_1",
+    "pct_change_7",
+    "rel_roll_std_7",
+    "rel_roll_std_14",
+    "unchanged_streak_days",
+    "last_nonzero_change_pct",
+    "zero_change_share_7",
+    "zero_change_share_14",
+    "zero_change_share_30",
+    "gap_days_since_observed",
+    "is_observed_t",
+    "price_ratio_other_provinces",
+    "other_provinces_pct_change_1",
+    "dow_target",
+    "month_target",
+    "month_sin_target",
+    "month_cos_target",
+    "dekat_hari_raya_target",
+    "commodity_beras",
+    "commodity_gula_pasir",
+    "commodity_minyak_goreng",
+    "commodity_daging_sapi",
+    "commodity_daging_ayam",
+    "commodity_telur_ayam",
+    "commodity_bawang_merah",
+    "commodity_bawang_putih",
+    "commodity_cabai_merah",
+    "commodity_cabai_rawit",
+    "province_Banten",
+    "province_DKI Jakarta",
+    "province_Jawa Barat",
+    "province_Jawa Tengah",
+    "province_DI Yogyakarta",
+    "province_Jawa Timur"
+  ],
+  "regressor": {
+    "source": "reports/model_configs_stage3.json strategies.global_xgb",
+    "params": {
+      "n_estimators": 300,
+      "subsample": 0.9,
+      "colsample_bytree": 0.9,
+      "reg_lambda": 1.0,
+      "gamma": 0,
+      "objective": "reg:absoluteerror",
+      "tree_method": "hist",
+      "random_state": 42,
+      "learning_rate": 0.03,
+      "max_depth": 4,
+      "min_child_weight": 5,
+      "n_jobs": 1
+    }
+  },
+  "classifier": {
+    "source": "Stage 6 selected configuration (locked, not re-tuned)",
+    "selected_params": {
+      "max_depth": 3,
+      "learning_rate": 0.05
+    },
+    "scale_pos_weight_final": 1.5706196917269581
+  },
+  "selection_protocol": "All choices (gamma, thresholds, changed-row weight) selected by mean per-series MAE improvement vs naive on pooled chronological-CV out-of-fold predictions inside train; threshold ties resolved to the higher threshold; isotonic calibration fit only on OOF train probabilities/labels. Validation evaluated once after locking.",
+  "choices": {
+    "gamma_grid": [
+      0.5,
+      1.0,
+      2.0
+    ],
+    "gamma_selected": 2.0,
+    "changed_only_threshold_selected": 0.9,
+    "weight_grid": [
+      2.0,
+      3.0,
+      5.0
+    ],
+    "weight_selected": 2.0,
+    "weighted_threshold_selected": 0.85,
+    "calibrated_threshold_selected": 0.65
+  },
+  "success_criteria": {
+    "mean_improvement_gt_two_stage_global_pct": 1.8466471912196016,
+    "n_beats_naive_gte": 29,
+    "median_improvement_gte_pct": 0.0
+  },
+  "success_by_variant": {
+    "soft_gating": false,
+    "soft_gating_gamma": false,
+    "changed_only_hard": false,
+    "changed_only_soft": false,
+    "weighted_hard": false,
+    "weighted_soft": false,
+    "calibrated_hard": true,
+    "calibrated_soft": false
+  },
+  "runtime_sec": 28.24,
+  "library_versions": {
+    "python": "3.12.3",
+    "pandas": "2.2.2",
+    "numpy": "2.4.6",
+    "scikit_learn": "1.5.0",
+    "xgboost": "3.5.0"
+  }
+}

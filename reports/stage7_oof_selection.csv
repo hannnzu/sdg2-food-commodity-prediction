@@ -1,0 +1,16 @@
+variant,choice,value,mean_improvement_pct,median_improvement_pct,n_series_beats_naive,threshold
+soft_gating_gamma,gamma_candidate,0.5,-0.9869206436606415,-2.2244861513201952,21.0,
+soft_gating_gamma,gamma_candidate,1.0,0.4186720918710992,-1.235390952668891,21.0,
+soft_gating_gamma,gamma_candidate,2.0,1.3650679470865936,-0.47861863734303356,24.0,
+soft_gating_gamma,gamma_selected,2.0,1.3650679470865936,-0.47861863734303356,24.0,
+soft_gating,gamma_fixed,1.0,0.4186720918710992,-1.235390952668891,21.0,
+changed_only_hard,threshold_selected,0.9,1.0867924573405474,-0.2526117959902342,22.0,
+changed_only_soft,gamma_fixed,1.0,-11.892880652318109,-11.268588226698359,17.0,
+weighted_hard,weight_candidate,2.0,1.9461688834385902,-0.01307415989017266,27.0,0.85
+weighted_hard,weight_candidate,3.0,1.8334069092092782,-0.11932993828544837,26.0,0.85
+weighted_hard,weight_candidate,5.0,1.6451028125966056,-0.19938317095649388,25.0,0.85
+weighted_hard,weight_selected,2.0,1.9461688834385902,-0.01307415989017266,27.0,0.85
+weighted_hard,threshold_selected,0.85,1.9461688834385902,-0.01307415989017266,27.0,0.85
+weighted_soft,gamma_fixed,1.0,-1.6822190379004125,-3.4055348678704527,21.0,
+calibrated_hard,threshold_selected,0.65,2.0105161562290936,0.1521839539865631,32.0,
+calibrated_soft,gamma_fixed,1.0,0.7123773555340269,-0.949463561988479,22.0,
