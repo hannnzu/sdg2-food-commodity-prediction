@@ -404,3 +404,27 @@ Model final di-refit pada gabungan `train + validation observed` (70.224 baris) 
    pip install -r streamlit_panel/requirements.txt
    streamlit run streamlit_panel/app.py
    ```
+
+### 14.7 Tahap 6–9: Model Dua Tahap, Interval Conformal, dan Sistem Prediksi H+1
+
+Pengembangan lanjutan setelah Tahap 5, seluruhnya **validation-only** (test Tahap 4 tidak dibuka lagi dan tidak dipakai training/seleksi):
+
+- **Tahap 6 — Model dua tahap (hurdle-style gating):** klasifikator XGBoost global memprediksi probabilitas harga berubah besok; regresor `global_xgb` hanya dipakai bila probabilitas melewati threshold terpilih dari CV kronologis di train (0,75), selain itu prediksi naif. Validation observed: `two_stage_global` mean improvement **+1,85%**, menang **29/60** deret, median MAPE 0,3653%, median MASE 0,8884 (pembanding `selective_hybrid` +1,31%, 16/60; median improvement keduanya 0,00%).
+- **Tahap 7 — Penyempurnaan gating:** delapan varian (soft gating, regresor hari-berubah, regresor berbobot, kalibrasi isotonic) dibandingkan dengan seleksi hanya dari OOF train. Hanya `calibrated_hard` (isotonic + threshold terkalibrasi 0,65) memenuhi kriteria pra-terdaftar: mean **+1,86%**, menang **31/60**. `weighted_hard` (bobot hari berubah w=2, threshold 0,85) mean tertinggi **+2,09%** tetapi menang 24/60.
+- **Tahap 8 — Interval conformal:** split conformal per komoditas (kalibrasi residual OOF train) untuk kedua model di atas. Coverage validation `calibrated_hard`: **81,74%** (nominal 80%) dan **90,15%** (nominal 90%), median lebar interval 1,01%/2,24% harga.
+- **Tahap 9 — Sistem prediksi H+1 yang bisa dipakai:** `calibrated_hard` (utama) dan `weighted_hard` (sekunder) dilatih final pada train+validation observed (70.224 baris, `target_date ≤ 2025-07-02`; periode test sengaja tidak dipakai training agar klaim test Tahap 4 tidak terkontaminasi). Modul `src/panel_predict.py` memvalidasi input ketat (60 deret, kalender kontinu, tanggal basis konsisten, tanpa NaN), membangun fitur Tahap 2 persis, dan menghasilkan prediksi 60 deret + probabilitas berubah terkalibrasi + status gate + interval 80%/90% + peringatan dini. Demo dari data historis terakhir (basis 2026-02-12 → target 2026-02-13, berlabel demo, bukan live): gate aktif 19/60, peringatan dini 0 pada ambang kenaikan 2%. Simulasi monitoring walk-forward 90 hari terakhir validation: drift flag 5/60 deret (`calibrated_hard`) dan 10/60 (`weighted_hard`).
+
+Cara menjalankan Tahap 6–9:
+
+```bash
+python scripts/run_panel_stage6.py
+python scripts/run_panel_stage7.py
+python scripts/run_panel_stage8.py
+python scripts/run_panel_stage9.py            # latih sistem final + demo + monitoring
+python scripts/predict_next_day.py --demo     # CLI prediksi H+1 dari data lokal
+python scripts/predict_next_day.py --input-dir <dir_csv_mentah> --output prediksi.csv
+streamlit run streamlit_panel/app_live.py     # dashboard prediksi H+1
+streamlit run streamlit_panel/app.py          # Results Explorer lama (tetap jalan)
+```
+
+Artefak model Tahap 9 tersimpan lokal gitignored di `data/processed/models_stage9/` (tidak di-commit). Ringkasan tiap tahap: `reports/panel_stage6_summary.md` s.d. `reports/panel_stage9_summary.md`.

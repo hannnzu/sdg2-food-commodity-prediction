@@ -1,0 +1,210 @@
+{
+  "stage": 9,
+  "system": "panel_10x6_h1_prediction",
+  "trained_at_utc": "2026-12-28T08:54:24+00:00",
+  "training_pool": "train+validation observed",
+  "training_cutoff_target_date": "2025-07-02",
+  "test_period_used_for_training": false,
+  "test_period_note": "Periode test (2025-07-03 s.d. 2026-02-12) sengaja TIDAK dipakai training agar klaim test satu kali Tahap 4 tidak terkontaminasi; bukti performa model dua tahap tetap sebatas validation Tahap 6-8.",
+  "n_training_rows_observed": 70224,
+  "n_oof_rows": 52644,
+  "primary_model": "calibrated_hard",
+  "models": {
+    "calibrated_hard": {
+      "threshold_calibrated_prob": 0.65,
+      "regressor": "global_xgb Stage 3 config, all pool observed",
+      "validation_stage7": {
+        "mean_improvement_pct": 1.86,
+        "n_beats_naive": 31
+      }
+    },
+    "weighted_hard": {
+      "threshold_raw_prob": 0.85,
+      "changed_row_weight": 2.0,
+      "regressor": "global_xgb Stage 3 config, weighted changed rows",
+      "validation_stage7": {
+        "mean_improvement_pct": 2.09,
+        "n_beats_naive": 24
+      }
+    }
+  },
+  "classifier_params": {
+    "max_depth": 3,
+    "learning_rate": 0.05,
+    "scale_pos_weight": 1.6452706520510791
+  },
+  "regressor_params": {
+    "n_estimators": 300,
+    "subsample": 0.9,
+    "colsample_bytree": 0.9,
+    "reg_lambda": 1.0,
+    "gamma": 0,
+    "objective": "reg:absoluteerror",
+    "tree_method": "hist",
+    "random_state": 42,
+    "learning_rate": 0.03,
+    "max_depth": 4,
+    "min_child_weight": 5,
+    "n_jobs": 1
+  },
+  "features": [
+    "ratio_roll_mean_7",
+    "ratio_roll_mean_14",
+    "pct_change_1",
+    "pct_change_7",
+    "rel_roll_std_7",
+    "rel_roll_std_14",
+    "unchanged_streak_days",
+    "last_nonzero_change_pct",
+    "zero_change_share_7",
+    "zero_change_share_14",
+    "zero_change_share_30",
+    "gap_days_since_observed",
+    "is_observed_t",
+    "price_ratio_other_provinces",
+    "other_provinces_pct_change_1",
+    "dow_target",
+    "month_target",
+    "month_sin_target",
+    "month_cos_target",
+    "dekat_hari_raya_target",
+    "commodity_beras",
+    "commodity_gula_pasir",
+    "commodity_minyak_goreng",
+    "commodity_daging_sapi",
+    "commodity_daging_ayam",
+    "commodity_telur_ayam",
+    "commodity_bawang_merah",
+    "commodity_bawang_putih",
+    "commodity_cabai_merah",
+    "commodity_cabai_rawit",
+    "province_Banten",
+    "province_DKI Jakarta",
+    "province_Jawa Barat",
+    "province_Jawa Tengah",
+    "province_DI Yogyakarta",
+    "province_Jawa Timur"
+  ],
+  "conformal": {
+    "method": "split conformal per commodity, finite-sample quantile",
+    "score": "|y_price - pred| / price_t",
+    "calibration_source": "chronological 3-fold OOF residuals inside training pool",
+    "levels": [
+      0.8,
+      0.9
+    ],
+    "quantiles_fraction_of_price_t": {
+      "calibrated_hard": {
+        "beras": {
+          "0.8": 0.0,
+          "0.9": 0.003424657534246575
+        },
+        "gula_pasir": {
+          "0.8": 0.0,
+          "0.9": 0.0028089887640449437
+        },
+        "minyak_goreng": {
+          "0.8": 0.0,
+          "0.9": 0.0027397260273972603
+        },
+        "daging_sapi": {
+          "0.8": 0.0,
+          "0.9": 0.00078003120124805
+        },
+        "daging_ayam": {
+          "0.8": 0.008977173094134837,
+          "0.9": 0.016107382550335572
+        },
+        "telur_ayam": {
+          "0.8": 0.005514707270776853,
+          "0.9": 0.011532125205930808
+        },
+        "bawang_merah": {
+          "0.8": 0.012656112860831906,
+          "0.9": 0.025742116074504735
+        },
+        "bawang_putih": {
+          "0.8": 0.004184627514344901,
+          "0.9": 0.011052663813251073
+        },
+        "cabai_merah": {
+          "0.8": 0.028352407628999036,
+          "0.9": 0.05013153415601996
+        },
+        "cabai_rawit": {
+          "0.8": 0.029548603422895864,
+          "0.9": 0.0527437400106553
+        }
+      },
+      "weighted_hard": {
+        "beras": {
+          "0.8": 0.0,
+          "0.9": 0.003424657534246575
+        },
+        "gula_pasir": {
+          "0.8": 0.0,
+          "0.9": 0.0028089887640449437
+        },
+        "minyak_goreng": {
+          "0.8": 0.0,
+          "0.9": 0.0027472527472527475
+        },
+        "daging_sapi": {
+          "0.8": 0.0,
+          "0.9": 0.0007791195948578107
+        },
+        "daging_ayam": {
+          "0.8": 0.009091163439584946,
+          "0.9": 0.016352201257861635
+        },
+        "telur_ayam": {
+          "0.8": 0.005555555555555556,
+          "0.9": 0.011532125205930808
+        },
+        "bawang_merah": {
+          "0.8": 0.012612612612612612,
+          "0.9": 0.025563082041099004
+        },
+        "bawang_putih": {
+          "0.8": 0.004418976409366951,
+          "0.9": 0.010987570556743001
+        },
+        "cabai_merah": {
+          "0.8": 0.02794706380176755,
+          "0.9": 0.050025242928851237
+        },
+        "cabai_rawit": {
+          "0.8": 0.029395168870850162,
+          "0.9": 0.05224596358680477
+        }
+      }
+    }
+  },
+  "seed": 42,
+  "library_versions": {
+    "python": "3.12.3",
+    "pandas": "2.2.2",
+    "numpy": "2.4.6",
+    "scikit_learn": "1.5.0",
+    "xgboost": "3.5.0"
+  },
+  "demo": {
+    "data_basis_date": "2026-02-12",
+    "target_date": "2026-02-13",
+    "n_series": 60,
+    "n_gate_active": 19,
+    "n_early_warning": 0,
+    "warning_threshold_pct": 2.0,
+    "label": "demo data historis terakhir, bukan klaim live"
+  },
+  "monitoring": {
+    "window_days": 90,
+    "window_end": "2025-07-02",
+    "label": "simulasi walk-forward historis, bukan monitoring live",
+    "drift_flagged_by_model": {
+      "calibrated_hard": 5,
+      "weighted_hard": 10
+    }
+  },
+  "runtime_sec": 38.96
+}
