@@ -1,0 +1,1 @@
+basis_date,target_date,commodity,province,price_t,pred_price,actual_price,abs_error_model,abs_error_naive,improvement_pct,hit_80,hit_90,gate_active,evaluated_at_utc

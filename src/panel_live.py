@@ -10,7 +10,11 @@ dataset's variant definitions): the Kaggle panel uses 10 generic
 commodities while PIHPS publishes 21 variants. ``cabai_rawit`` =
 Cabai Rawit Merah (com_16) is confirmed by the original UAS README; the
 other nine mappings below are standard-variant assumptions chosen by Yaya
-and approved by hanzu on 2026-12-28. A variant mismatch would shift price
+and approved by hanzu on 2026-12-28. ``cabai_merah`` was switched from
+Cabai Merah Keriting (com_14) to Cabai Merah Besar (com_13) by hanzu's
+decision on 2026-12-28 because its price level sits closer to the Kaggle
+training data (com_14 showed a +98.64% median level gap); this remains an
+unconfirmed assumption, not a verified variant match. A variant mismatch would shift price
 levels relative to the training data; see reports/panel_stage10_summary.md
 for the level comparison.
 
@@ -60,7 +64,7 @@ COMMODITY_API_MAP: dict[str, tuple[str, str]] = {
     "telur_ayam": ("com_10", "Telur Ayam Ras Segar"),
     "bawang_merah": ("com_11", "Bawang Merah Ukuran Sedang"),
     "bawang_putih": ("com_12", "Bawang Putih Ukuran Sedang"),
-    "cabai_merah": ("com_14", "Cabai Merah Keriting"),
+    "cabai_merah": ("com_13", "Cabai Merah Besar"),
     "cabai_rawit": ("com_16", "Cabai Rawit Merah"),
 }
 assert tuple(COMMODITY_API_MAP) == tuple(COMMODITY_SLUGS) or set(COMMODITY_API_MAP) == set(

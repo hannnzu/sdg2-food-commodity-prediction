@@ -23,7 +23,7 @@ Sembilan lainnya usulan varian standar disetujui hanzu 2026-12-28:
 beras `com_3` Medium I, gula pasir `com_21` Lokal, minyak goreng `com_17`
 Curah, daging sapi `com_8` Kualitas 1, daging ayam `com_7`, telur ayam
 `com_10`, bawang merah `com_11`, bawang putih `com_12`, cabai merah
-`com_14` Keriting.
+`com_13` Besar (diganti dari Keriting `com_14` atas keputusan hanzu 2026-12-28; lihat catatan validasi level).
 
 ## Run live pertama (nyata)
 
@@ -48,7 +48,7 @@ dataset Kaggle Feb 2026 (`reports/stage10_level_validation.csv`):
 | bawang_merah | -10,93% | -14,24 s.d. -2,92 |
 | bawang_putih | -2,23% | -10,36 s.d. +3,93 |
 | beras | +8,66% | +3,63 s.d. +12,04 |
-| cabai_merah | **+98,64%** | +69,88 s.d. +113,19 |
+| cabai_merah | **+92,38%** | +71,76 s.d. +112,66 |
 | cabai_rawit | +4,21% | -4,76 s.d. +11,87 |
 | daging_ayam | -5,26% | -12,25 s.d. +0,96 |
 | daging_sapi | +13,79% | +6,05 s.d. +20,03 |
@@ -58,13 +58,14 @@ dataset Kaggle Feb 2026 (`reports/stage10_level_validation.csv`):
 
 Pembacaan jujur: beda periode ±10 bulan, jadi selisih belasan persen
 wajar sebagai pergerakan harga dan bukan bukti pemetaan salah/benar.
-**Cabai merah +98,64%** adalah pengecualian yang patut dicurigai beda
+**Cabai merah +92,38%** (setelah ganti ke com_13; sebelumnya +98,64% dengan com_14) adalah pengecualian yang patut dicurigai beda
 definisi varian (mis. dataset Kaggle mungkin memakai varian/agregat lain)
-dan/atau lonjakan harga akhir tahun; perlu keputusan hanzu apakah
-pemetaan cabai merah diganti (mis. Cabai Merah Besar `com_13`, Jawa Timur
-hari itu Rp60.350 vs keriting Rp67.900) atau diterima sebagai pergerakan
-pasar. Selama belum diputuskan, prediksi cabai merah live harus dibaca
-dengan caveat level ini.
+dan/atau lonjakan harga akhir tahun; hanzu memutuskan 2026-12-28 pemetaan cabai
+merah diganti sementara ke Cabai Merah Besar `com_13` (Jawa Timur hari itu
+Rp60.350 vs keriting Rp67.900) karena level dasarnya lebih dekat ke data
+Kaggle; ini tetap asumsi belum terkonfirmasi, bukan bukti varian Kaggle
+memang com_13, dan prediksi cabai merah live tetap dibaca dengan caveat
+level ini. Prediksi/seed shadow memakai pemetaan com_13.
 
 ## Keterbatasan
 
