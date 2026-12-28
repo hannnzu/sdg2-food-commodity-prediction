@@ -468,7 +468,16 @@ Varian **per komoditas** terbaik: coverage paling dekat nominal pada level 90% s
 - **Simulasi monitoring drift** (`reports/stage9_monitoring.csv`): sistem dilatih hanya sebelum jendela 90 hari terakhir validation (target 2025-04-04 s.d. 2025-07-02, 86 hari observed/deret). `calibrated_hard`: drift flag (kalah naif) **5/60**, menang 28/60, mean +1,63%. `weighted_hard`: drift flag **10/60**, menang 18/60, mean +1,30%. Ini simulasi walk-forward historis, bukan monitoring live.
 - Artefak model tersimpan lokal gitignored di `data/processed/models_stage9/` (`system.pkl` + `metadata.json`), tidak di-commit. Detail: `reports/panel_stage9_summary.md`.
 
-### 14.11 Cara Menjalankan Tahap 6–9
+### 14.10b Tahap 10 — Pipa Data Live PIHPS
+
+- **Sumber live**: API agregator tidak resmi milik pengembang proyek di `https://harga-pangan.fly.dev` (tanpa autentikasi, rate limit 120 request/menit/IP), membungkus data harga eceran pasar tradisional **PIHPS Bank Indonesia**; bukan produk resmi Bank Indonesia/Bapanas dan atribusi sumber dipertahankan di output/dashboard. Endpoint yang dipakai: `GET /harga/historis?komoditas=<id>&provinsi=<nama>&hari=90`.
+- **Fetcher** (`src/panel_live.py`): menarik historis 90 hari untuk 60 deret dengan jeda antar-request, retry terbatas + backoff (termasuk `Retry-After` pada 429), timeout, dan cache respons mentah lokal gitignored di `data/processed/live_cache/` (tidak di-commit). Hari tanpa survei (akhir pekan/libur) diisi forward-fill dari masa lalu saja dan ditandai `is_observed=False`, meniru Tahap 1; panel divalidasi ketat oleh validator Tahap 9.
+- **Pemetaan varian komoditas adalah asumsi terdokumentasi.** Panel Kaggle memakai 10 komoditas generik, PIHPS menerbitkan 21 varian. `cabai_rawit` = Cabai Rawit Merah (`com_16`) terkonfirmasi dari README UAS awal; sembilan lainnya usulan varian standar yang disetujui pengembang: beras = Beras Kualitas Medium I (`com_3`), gula pasir = Gula Pasir Lokal (`com_21`), minyak goreng = Minyak Goreng Curah (`com_17`), daging sapi = Kualitas 1 (`com_8`), daging ayam = Daging Ayam Ras Segar (`com_7`), telur ayam = Telur Ayam Ras Segar (`com_10`), bawang merah/putih = Ukuran Sedang (`com_11`/`com_12`), cabai merah = Cabai Merah Keriting (`com_14`). Ketidakcocokan varian dapat menggeser level harga relatif terhadap data latih.
+- **CLI live** `scripts/predict_live.py`: fetch → sistem Tahap 9 → prediksi H+1 60 deret ke `reports/stage10_live_predictions.csv` (kolom tanggal basis/target, sumber, disclaimer). Dashboard `app_live.py` membaca artefak live bila ada (label **LIVE** + atribusi), fallback demo Tahap 9 berlabel **DEMO**.
+- **Run live pertama (2026-12-28)**: basis **2026-12-28 → target 2026-12-29**, gate aktif **27/60**, peringatan dini **0** pada ambang 2% (kenaikan prediksi terbesar cabai rawit Jawa Timur +1,18%). Ini prediksi sungguhan dari data hari itu, **bukan** evaluasi akurasi; evaluasi shadow pada periode baru belum berjalan.
+- **Validasi level harga** (`reports/stage10_level_validation.csv`): selisih median harga live vs nilai terakhir dataset Kaggle (Feb 2026) per komoditas berkisar -10,93% (bawang merah) s.d. +13,79% (daging sapi), kecuali **cabai merah +98,64%** yang patut dicurigai sebagai beda definisi varian dan/atau lonjakan harga akhir tahun. Perbandingan ini beda periode ±10 bulan sehingga bukan bukti pemetaan benar/salah; detail di `reports/panel_stage10_summary.md`.
+
+### 14.11 Cara Menjalankan Tahap 6–10
 
 ```bash
 python -m unittest discover -s tests -v        # seluruh unit test panel
@@ -476,6 +485,7 @@ python scripts/run_panel_stage6.py             # eksperimen dua tahap
 python scripts/run_panel_stage7.py             # penyempurnaan gating
 python scripts/run_panel_stage8.py             # interval conformal
 python scripts/run_panel_stage9.py             # latih sistem final + demo + monitoring
+python scripts/predict_live.py                 # Tahap 10: fetch API PIHPS -> prediksi H+1 live
 python scripts/predict_next_day.py --demo      # CLI prediksi H+1 dari data lokal
 python scripts/predict_next_day.py --input-dir <dir_csv_mentah> --output prediksi.csv
 python scripts/predict_next_day.py --input-csv <panel_long.csv> --model weighted_hard
@@ -495,20 +505,22 @@ src/
 ├── panel_two_stage.py     # Tahap 6: klasifikator perubahan + gating
 ├── panel_stage7.py        # Tahap 7: soft/weighted/calibrated variants
 ├── panel_conformal.py     # Tahap 8: split conformal per komoditas
-└── panel_predict.py       # Tahap 9: training final, inferensi, monitoring
+├── panel_predict.py       # Tahap 9: training final, inferensi, monitoring
+└── panel_live.py          # Tahap 10: fetcher API PIHPS agregator
 scripts/
 ├── build_panel_stage1.py / build_panel_stage2.py
 ├── run_panel_stage3.py / run_panel_stage4.py
 ├── run_panel_stage6.py / run_panel_stage7.py
 ├── run_panel_stage8.py / run_panel_stage9.py
-└── predict_next_day.py    # CLI prediksi H+1
+├── predict_next_day.py    # CLI prediksi H+1 data lokal
+└── predict_live.py        # CLI prediksi H+1 live (Tahap 10)
 streamlit_panel/
 ├── app.py                 # Results Explorer (Tahap 5)
-├── app_live.py            # Dashboard prediksi H+1 (Tahap 9)
+├── app_live.py            # Dashboard prediksi H+1 live/demo (Tahap 9-10)
 └── requirements.txt
 reports/
 ├── panel_stage1_summary.md ... panel_stage4_summary.md
-├── panel_stage6_summary.md ... panel_stage9_summary.md
+├── panel_stage6_summary.md ... panel_stage10_summary.md
 └── stage7_*.csv / stage8_*.csv / stage9_*.csv / two_stage_*.csv
 tests/                     # unit test per tahap panel
 ```
@@ -520,7 +532,7 @@ tests/                     # unit test per tahap panel
 - **Asumsi spasial.** Fitur antar-provinsi mengasumsikan harga 5 provinsi Jawa lain pada hari $t$ sudah tersedia saat memprediksi $t+1$; ketersediaan data hari yang sama pada pemakaian nyata perlu diverifikasi.
 - **Median improvement kecil.** Keunggulan model dua tahap ada pada mean, jumlah deret menang, MAPE, dan MASE; median baru +0,04% (`calibrated_hard`) karena deret stabil memang praktis tidak dapat dikalahkan dari naif.
 - **Drift dan coverage bersyarat.** Coverage interval hari gate aktif dan komoditas volatil di bawah nominal; threshold gate dan kuantil conformal dapat bergeser antar-periode sehingga monitoring/retraining berkala diperlukan.
-- **Belum live.** Belum ada umpan data otomatis; input masih CSV yang diperbarui manual, demo memakai data historis terakhir, dan monitoring masih simulasi historis.
+- **Live, tetapi belum terbukti di periode baru.** Pipa Tahap 10 sudah menarik data PIHPS harian lewat agregator tidak resmi (struktur endpoint sumber bisa berubah sewaktu-waktu, pemetaan varian komoditas sebagian asumsi, cabai merah menunjukkan selisih level besar). Prediksi live belum dievaluasi shadow-mode, monitoring drift masih simulasi historis, dan model belum dilatih ulang dengan data setelah 2025-07-02. Output adalah prototipe riset, bukan rekomendasi jual/beli untuk publik.
 - **Dashboard belum teruji visual.** `streamlit_panel/app_live.py` terverifikasi sintaks dan logika; render visual belum diuji di lingkungan eksperimen karena Streamlit tidak terpasang di venv tersebut.
 - **Reproduksibilitas XGBoost.** Angka dapat bergeser kecil antar-mesin meski `n_jobs=1` dan seed tetap; angka resmi adalah artefak ter-commit di `reports/`.
 - **Cakupan.** Hanya pasar tradisional, 6 provinsi Jawa, horizon H+1; fitur cuaca belum diablasi pada panel.

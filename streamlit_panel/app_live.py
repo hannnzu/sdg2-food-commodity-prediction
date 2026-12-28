@@ -1,12 +1,14 @@
-"""Dashboard Prediksi H+1 Panel 10x6 (Tahap 9) — terpisah dari Results Explorer.
+"""Dashboard Prediksi H+1 Panel 10x6 (Tahap 9-10) — terpisah dari Results Explorer.
 
-Menampilkan prediksi next-day 60 deret dari artefak
-``reports/stage9_demo_predictions.csv`` (hasil CLI ``scripts/predict_next_day.py``)
-beserta probabilitas berubah terkalibrasi, status gate, interval conformal
-80%/90%, dan peringatan dini. Explorer lama (``app.py``) tidak diubah.
+Mode LIVE (Tahap 10): membaca ``reports/stage10_live_predictions.csv``
+(hasil ``scripts/predict_live.py`` dari API agregator PIHPS
+harga-pangan.fly.dev) bila ada. Fallback DEMO (Tahap 9): artefak
+``reports/stage9_demo_predictions.csv`` dari data historis lokal.
+Menampilkan probabilitas berubah terkalibrasi, status gate, interval
+conformal 80%/90%, dan peringatan dini. Explorer lama (``app.py``) tidak diubah.
 
 Jalankan:
-    python scripts/predict_next_day.py --demo
+    python scripts/predict_live.py
     streamlit run streamlit_panel/app_live.py
 """
 
@@ -54,21 +56,34 @@ st.caption(
     "periode test tidak dipakai training. Bukti performa sebatas validation Tahap 6–8."
 )
 
-pred = load_csv("stage9_demo_predictions.csv")
+pred = load_csv("stage10_live_predictions.csv")
+is_live = pred is not None
+if pred is None:
+    pred = load_csv("stage9_demo_predictions.csv")
 if pred is None:
     st.warning(
         "Artefak prediksi belum ada. Jalankan dulu:\n\n"
-        "```bash\npython scripts/predict_next_day.py --demo\n```"
+        "```bash\npython scripts/predict_live.py\n```"
     )
     st.stop()
 
 base_date = str(pred["data_basis_date"].iloc[0]) if "data_basis_date" in pred else str(pred["base_date"].iloc[0])
 target_date = str(pred["target_date"].iloc[0])
-st.info(
-    f"**Basis data:** {base_date} → **target prediksi:** {target_date}. "
-    "Label jujur: ini demo dari data historis terakhir yang tersedia lokal, "
-    "bukan umpan harga live."
-)
+if is_live:
+    sumber = str(pred["sumber"].iloc[0]) if "sumber" in pred else "PIHPS Bank Indonesia"
+    st.success(
+        f"**LIVE — basis data:** {base_date} → **target prediksi:** {target_date}. "
+        f"Sumber: {sumber}. Agregator tidak resmi, bukan produk resmi Bank "
+        "Indonesia/Bapanas; prediksi prototipe riset, bukan rekomendasi jual/beli. "
+        "Pemetaan varian komoditas adalah asumsi terdokumentasi; evaluasi shadow "
+        "periode baru belum berjalan."
+    )
+else:
+    st.info(
+        f"**DEMO — basis data:** {base_date} → **target prediksi:** {target_date}. "
+        "Label jujur: ini demo dari data historis terakhir yang tersedia lokal, "
+        "bukan umpan harga live. Jalankan `python scripts/predict_live.py` untuk mode live."
+    )
 
 # --- Sidebar filter ---
 st.sidebar.title("Filter & Peringatan Dini")
