@@ -1,0 +1,153 @@
+{
+  "stage": 6,
+  "experiment": "two_stage_change_detection_gating",
+  "seed": 42,
+  "n_splits_cv": 3,
+  "n_train_observed": 57204,
+  "n_val_observed": 13020,
+  "max_target_date_processed": "2025-07-02",
+  "test_touched": false,
+  "features": [
+    "ratio_roll_mean_7",
+    "ratio_roll_mean_14",
+    "pct_change_1",
+    "pct_change_7",
+    "rel_roll_std_7",
+    "rel_roll_std_14",
+    "unchanged_streak_days",
+    "last_nonzero_change_pct",
+    "zero_change_share_7",
+    "zero_change_share_14",
+    "zero_change_share_30",
+    "gap_days_since_observed",
+    "is_observed_t",
+    "price_ratio_other_provinces",
+    "other_provinces_pct_change_1",
+    "dow_target",
+    "month_target",
+    "month_sin_target",
+    "month_cos_target",
+    "dekat_hari_raya_target",
+    "commodity_beras",
+    "commodity_gula_pasir",
+    "commodity_minyak_goreng",
+    "commodity_daging_sapi",
+    "commodity_daging_ayam",
+    "commodity_telur_ayam",
+    "commodity_bawang_merah",
+    "commodity_bawang_putih",
+    "commodity_cabai_merah",
+    "commodity_cabai_rawit",
+    "province_Banten",
+    "province_DKI Jakarta",
+    "province_Jawa Barat",
+    "province_Jawa Tengah",
+    "province_DI Yogyakarta",
+    "province_Jawa Timur"
+  ],
+  "regressor": {
+    "source": "reports/model_configs_stage3.json strategies.global_xgb",
+    "params": {
+      "n_estimators": 300,
+      "subsample": 0.9,
+      "colsample_bytree": 0.9,
+      "reg_lambda": 1.0,
+      "gamma": 0,
+      "objective": "reg:absoluteerror",
+      "tree_method": "hist",
+      "random_state": 42,
+      "learning_rate": 0.03,
+      "max_depth": 4,
+      "min_child_weight": 5,
+      "n_jobs": 1
+    }
+  },
+  "classifier": {
+    "grid": [
+      {
+        "max_depth": 2,
+        "learning_rate": 0.03
+      },
+      {
+        "max_depth": 2,
+        "learning_rate": 0.05
+      },
+      {
+        "max_depth": 3,
+        "learning_rate": 0.03
+      },
+      {
+        "max_depth": 3,
+        "learning_rate": 0.05
+      }
+    ],
+    "fixed_params": {
+      "n_estimators": 300,
+      "min_child_weight": 5,
+      "subsample": 0.9,
+      "colsample_bytree": 0.9,
+      "reg_lambda": 1.0,
+      "gamma": 0,
+      "tree_method": "hist",
+      "random_state": 42,
+      "n_jobs": 1
+    },
+    "selected_params": {
+      "max_depth": 3,
+      "learning_rate": 0.05
+    },
+    "oof_brier_by_config": {
+      "{\"learning_rate\": 0.03, \"max_depth\": 2}": 0.12552893351655067,
+      "{\"learning_rate\": 0.05, \"max_depth\": 2}": 0.1252697709659483,
+      "{\"learning_rate\": 0.03, \"max_depth\": 3}": 0.12504284566960516,
+      "{\"learning_rate\": 0.05, \"max_depth\": 3}": 0.1248388853994477
+    },
+    "scale_pos_weight_final": 1.5706196917269581
+  },
+  "threshold_grid": [
+    0.05,
+    0.1,
+    0.15,
+    0.2,
+    0.25,
+    0.3,
+    0.35,
+    0.4,
+    0.45,
+    0.5,
+    0.55,
+    0.6,
+    0.65,
+    0.7,
+    0.75,
+    0.8,
+    0.85,
+    0.9,
+    0.95
+  ],
+  "threshold_selected": 0.75,
+  "threshold_selection": "max mean per-series MAE improvement vs naive on pooled chronological-CV out-of-fold predictions inside train; ties resolved to the higher threshold",
+  "hybrid_commodities": [
+    "cabai_merah",
+    "cabai_rawit",
+    "telur_ayam",
+    "bawang_merah"
+  ],
+  "success_criteria": {
+    "mean_improvement_gt_hybrid_pct": 1.3066760105610633,
+    "n_beats_naive_gte": 16,
+    "median_improvement_gte_hybrid_pct": 0.0
+  },
+  "success_by_variant": {
+    "two_stage_global": true,
+    "two_stage_hybrid_scope": true
+  },
+  "runtime_sec": 22.99,
+  "library_versions": {
+    "python": "3.12.3",
+    "pandas": "2.2.2",
+    "numpy": "2.4.6",
+    "scikit_learn": "1.5.0",
+    "xgboost": "3.5.0"
+  }
+}

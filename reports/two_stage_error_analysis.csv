@@ -1,0 +1,9 @@
+day_type,strategy,n,mae
+price_unchanged,naive,8726,0.0
+price_unchanged,selective_hybrid,8726,11.562702130116522
+price_unchanged,two_stage_global,8726,6.313915605137884
+price_unchanged,two_stage_hybrid_scope,8726,5.414448327402554
+price_changed,naive,4294,1073.5866583796335
+price_changed,selective_hybrid,4294,1020.9527610029347
+price_changed,two_stage_global,4294,1024.6161025948832
+price_changed,two_stage_hybrid_scope,4294,1026.6825226050166
