@@ -348,7 +348,7 @@ Library utama: `numpy`, `pandas`, `requests`, `scikit-learn`, `matplotlib`, `sea
 
 ## 14. Pengembangan Lanjutan: Panel Multi-Komoditas 10×6 (`feature/panel-10x6`)
 
-> **Status Branch:** Pengembangan ini berada pada branch `feature/panel-10x6` (**belum di-merge ke `main`** dan **belum di-deploy**). Seluruh bagian proyek UAS sebelumnya (Bagian 1–13 dan `streamlitcabai/`) dipertahankan tanpa perubahan.
+> **Status Branch:** Pengembangan ini berada pada branch `feature/panel-10x6` (**belum di-merge ke `main`** dan **belum di-deploy**), mencakup Tahap 1–9 (panel, strategi, test satu kali, dashboard, model dua tahap, interval conformal, sistem H+1). Seluruh bagian proyek UAS sebelumnya (Bagian 1–13 dan `streamlitcabai/`) dipertahankan tanpa perubahan.
 
 ### 14.1 Tujuan & Cakupan
 Memperluas peramalan harga harian H+1 ($t \to t+1$) dari 1 komoditas agregat menjadi panel **10 komoditas pasar tradisional × 6 provinsi di Pulau Jawa = 60 deret komoditas-provinsi** (`beras`, `gula_pasir`, `minyak_goreng`, `daging_sapi`, `daging_ayam`, `telur_ayam`, `bawang_merah`, `bawang_putih`, `cabai_merah`, `cabai_rawit`) untuk keperluan penulisan artikel ilmiah.
@@ -385,7 +385,7 @@ Model final di-refit pada gabungan `train + validation observed` (70.224 baris) 
 ### 14.5 Temuan Utama & Caveat
 - **Persistensi komoditas stabil:** Komoditas ber-persistensi tinggi (`beras`, `gula_pasir`, `minyak_goreng`, `daging_sapi`, `bawang_putih`) memiliki tingkat *zero-change* tinggi sehingga sangat sulit dikalahkan oleh regresi penuh; keunggulan model ML terkonsentrasi pada komoditas volatil (`cabai_rawit`, `cabai_merah`, `bawang_merah`, dan `daging_ayam`/`telur_ayam`).
 - **Keunggulan `selective_hybrid`:** Penerapan model ML hanya pada komoditas volatil yang tervalidasi meningkatkan rata-rata perbaikan test menjadi **+2,09%** tanpa merusak akurasi pada komoditas stabil.
-- **Caveat Data & Metodologi:** (1) File sumber berasal dari `Cleaned_After_Imputation` dan mengandung 1.126 nilai pecahan dengan metode imputasi penyedia yang tidak terdokumentasi; (2) fitur spasial mengasumsikan harga 5 provinsi lain pada hari $t$ tersedia saat prediksi $t+1$ dibuat; (3) model final di-refit pada `train+validation observed` setelah konfigurasi dibekukan; (4) `n_jobs=1` wajib dipakai pada XGBoost untuk determinisme antar-mesin.
+- **Caveat Data & Metodologi:** (1) File sumber berasal dari `Cleaned_After_Imputation` dan mengandung 1.126 nilai pecahan dengan metode imputasi penyedia yang tidak terdokumentasi; (2) fitur spasial mengasumsikan harga 5 provinsi lain pada hari $t$ tersedia saat prediksi $t+1$ dibuat; (3) model final di-refit pada `train+validation observed` setelah konfigurasi dibekukan; (4) `n_jobs=1` dan seed tetap dipakai pada fit final untuk mengurangi variasi, walau angka XGBoost masih dapat bergeser kecil antar-mesin; angka resmi adalah artefak ter-commit.
 
 ### 14.6 Reproduksi Tahap 1–4 & Dashboard Results Explorer
 1. Jalankan seluruh unit test (15 test):
@@ -405,26 +405,162 @@ Model final di-refit pada gabungan `train + validation observed` (70.224 baris) 
    streamlit run streamlit_panel/app.py
    ```
 
-### 14.7 Tahap 6–9: Model Dua Tahap, Interval Conformal, dan Sistem Prediksi H+1
+### 14.7 Tahap 6 — Model Dua Tahap Deteksi Perubahan (Validation-Only)
 
-Pengembangan lanjutan setelah Tahap 5, seluruhnya **validation-only** (test Tahap 4 tidak dibuka lagi dan tidak dipakai training/seleksi):
+**Hipotesis.** Model regresi mengalahkan naif pada hari harga berubah, tetapi membayar galat kecil pada hari harga tidak berubah. Tahap 6 menggeneralisasi `selective_hybrid` dari level komoditas ke level hari: klasifikator XGBoost global memprediksi probabilitas harga berubah besok, regresor `global_xgb` hanya dipakai bila probabilitas mencapai threshold terpilih, selain itu prediksi naif. Ini adaptasi dekomposisi *occurrence × magnitude* dari literatur intermittent demand (Teunter et al., 2011) ke perubahan harga harian.
 
-- **Tahap 6 — Model dua tahap (hurdle-style gating):** klasifikator XGBoost global memprediksi probabilitas harga berubah besok; regresor `global_xgb` hanya dipakai bila probabilitas melewati threshold terpilih dari CV kronologis di train (0,75), selain itu prediksi naif. Validation observed: `two_stage_global` mean improvement **+1,85%**, menang **29/60** deret, median MAPE 0,3653%, median MASE 0,8884 (pembanding `selective_hybrid` +1,31%, 16/60; median improvement keduanya 0,00%).
-- **Tahap 7 — Penyempurnaan gating:** delapan varian (soft gating, regresor hari-berubah, regresor berbobot, kalibrasi isotonic) dibandingkan dengan seleksi hanya dari OOF train. Hanya `calibrated_hard` (isotonic + threshold terkalibrasi 0,65) memenuhi kriteria pra-terdaftar: mean **+1,86%**, menang **31/60**. `weighted_hard` (bobot hari berubah w=2, threshold 0,85) mean tertinggi **+2,09%** tetapi menang 24/60.
-- **Tahap 8 — Interval conformal:** split conformal per komoditas (kalibrasi residual OOF train) untuk kedua model di atas. Coverage validation `calibrated_hard`: **81,74%** (nominal 80%) dan **90,15%** (nominal 90%), median lebar interval 1,01%/2,24% harga.
-- **Tahap 9 — Sistem prediksi H+1 yang bisa dipakai:** `calibrated_hard` (utama) dan `weighted_hard` (sekunder) dilatih final pada train+validation observed (70.224 baris, `target_date ≤ 2025-07-02`; periode test sengaja tidak dipakai training agar klaim test Tahap 4 tidak terkontaminasi). Modul `src/panel_predict.py` memvalidasi input ketat (60 deret, kalender kontinu, tanggal basis konsisten, tanpa NaN), membangun fitur Tahap 2 persis, dan menghasilkan prediksi 60 deret + probabilitas berubah terkalibrasi + status gate + interval 80%/90% + peringatan dini. Demo dari data historis terakhir (basis 2026-02-12 → target 2026-02-13, berlabel demo, bukan live): gate aktif 19/60, peringatan dini 0 pada ambang kenaikan 2%. Simulasi monitoring walk-forward 90 hari terakhir validation: drift flag 5/60 deret (`calibrated_hard`) dan 10/60 (`weighted_hard`).
+**Protokol pra-terdaftar.** Training hanya train observed (57.204 baris); konfigurasi klasifikator (max_depth=3, learning_rate=0,05) dipilih dari Brier score out-of-fold CV kronologis 3-fold di train; threshold **0,75** dipilih dari grid 0,05–0,95 berdasarkan mean improvement out-of-fold; regresor memakai konfigurasi `global_xgb` Tahap 3 persis; seed 42, `n_jobs=1`. Validation observed (13.020 baris) dievaluasi satu kali. **Test tidak disentuh** (`target_date` maksimum 2025-07-02) dan hasil test Tahap 4 tidak dipakai memilih konfigurasi/threshold/varian.
 
-Cara menjalankan Tahap 6–9:
+| Strategi | Median Improvement | Mean Improvement | Deret Menang | Median MAPE | Median MASE | Aktivasi Gate |
+|---|---:|---:|---:|---:|---:|---:|
+| `naive` | 0,00% | 0,00% | 0/60 | 0,3866% | 0,9273 | — |
+| `global_xgb` | −3,94% | −6,05% | 19/60 | 0,3796% | 0,9268 | — |
+| `per_commodity_xgb` | −1,21% | −1,64% | 17/60 | 0,3887% | 0,9266 | — |
+| `selective_hybrid` | 0,00% | +1,31% | 16/60 | 0,3738% | 0,8942 | — |
+| **`two_stage_global`** | **0,00%** | **+1,85%** | **29/60** | **0,3653%** | **0,8884** | 25,0% |
+| `two_stage_hybrid_scope` | 0,00% | +1,83% | 20/60 | 0,3655% | 0,8884 | 18,0% |
+
+Kedua varian memenuhi kriteria pra-terdaftar (mean > hybrid +1,31%, menang ≥ 16/60, median ≥ 0,00%). Median improvement tetap tepat 0,00% karena deret stabil praktis selalu naif (aktivasi gate beras 0,0%, gula pasir 0,3%, minyak goreng 2,2%, daging sapi 2,3%; tertinggi cabai rawit 57,1% dan cabai merah 54,2%). Klasifikator: AUC validation 0,9077, Brier 0,1215. MAE hari tidak berubah turun dari 11,56 (`selective_hybrid`) menjadi 6,31 (`two_stage_global`) dengan MAE hari berubah yang nyaris sama (1.024,62 vs 1.020,95; naif 1.073,59) — gating memangkas "pajak persistensi" tanpa mengorbankan keunggulan hari berubah. Klaim tahap ini **validation-only**; tidak ada klaim performa test untuk model dua tahap. Detail: `reports/panel_stage6_summary.md`.
+
+### 14.8 Tahap 7 — Penyempurnaan Gating (Validation-Only)
+
+Delapan varian dibandingkan dengan seluruh seleksi (gamma, threshold, bobot) hanya dari prediksi out-of-fold CV kronologis di train; kalibrasi isotonic di-fit hanya dari OOF train; validation dievaluasi satu kali; test tidak disentuh. Kriteria pra-terdaftar per varian: mean > +1,85%, menang ≥ 29/60, median ≥ 0,00%.
+
+| Strategi | Median Improvement | Mean Improvement | Deret Menang | Median MAPE | Median MASE |
+|---|---:|---:|---:|---:|---:|
+| `selective_hybrid` (pembanding) | 0,00% | +1,31% | 16/60 | 0,3738% | 0,8942 |
+| `two_stage_global` (pembanding) | 0,00% | +1,85% | 29/60 | 0,3653% | 0,8884 |
+| `soft_gating` (γ=1) | −1,28% | +0,28% | 22/60 | 0,3704% | 0,8928 |
+| `soft_gating_gamma` (γ=2 terpilih OOF) | −0,54% | +1,20% | 22/60 | 0,3700% | 0,8952 |
+| `changed_only_hard` (threshold 0,90) | 0,00% | +1,78% | 18/60 | 0,3812% | 0,8796 |
+| `changed_only_soft` | −11,67% | −17,08% | 17/60 | 0,3770% | 1,0121 |
+| `weighted_hard` (w=2, threshold 0,85) | 0,00% | **+2,09%** | 24/60 | 0,3679% | **0,8688** |
+| `weighted_soft` | −3,29% | −1,90% | 20/60 | 0,3658% | 0,8987 |
+| **`calibrated_hard`** (isotonic, threshold terkalibrasi 0,65) | **+0,04%** | **+1,86%** | **31/60** | **0,3653%** | **0,8884** |
+| `calibrated_soft` | −1,01% | +0,54% | 22/60 | 0,3707% | 0,8969 |
+
+- **`calibrated_hard` satu-satunya varian yang memenuhi kriteria**, dan median improvement-nya positif pertama kali (+0,04%). Keunggulan mean-nya sangat tipis (+1,86% vs +1,85%) karena kalibrasi isotonic monoton sehingga gate-nya hampir identik Tahap 6; nilai nyatanya probabilitas lebih jujur (Brier validation 0,1215 → 0,1163, log loss 0,3777 → 0,3632) dan lebih banyak deret menang (31/60).
+- **`weighted_hard`** (regresor berbobot 2× pada hari berubah) mean tertinggi dan MASE terbaik, tetapi hanya menang 24/60 sehingga gagal kriteria wins.
+- **Temuan negatif yang informatif:** semua *soft gating* kalah dari hard gate (makin tajam γ makin mendekati hard gate), dan regresor khusus hari berubah + soft gating runtuh (−17,08%) karena prediksi perubahan besar tercampur ke hari diam (MAE hari diam 42,62). Keputusan biner lebih cocok untuk data ini.
+- Delapan varian dibandingkan pada validation yang sama; varian terbaik berisiko optimisme seleksi antar-varian dan harus dikonfirmasi di periode yang belum dibuka sebelum diklaim unggul. Detail: `reports/panel_stage7_summary.md`.
+
+### 14.9 Tahap 8 — Interval Prediksi Conformal (Validation-Only)
+
+Split conformal prediction untuk `calibrated_hard` dan `weighted_hard`, dikalibrasi **hanya** dari residual out-of-fold CV kronologis di train (42.744 baris; skor ternormalisasi `|y − pred| / price_t`, koreksi finite-sample), dievaluasi coverage-nya satu kali di validation observed. Test tidak disentuh.
+
+| Model | Varian | Level | Coverage Empiris | Median Lebar Interval |
+|---|---|---:|---:|---:|
+| `calibrated_hard` | global | 80% / 90% | 80,55% / 89,09% | 1,31% / 3,42% harga |
+| **`calibrated_hard`** | **per komoditas** | **80% / 90%** | **81,74% / 90,15%** | **1,01% / 2,24% harga** |
+| `calibrated_hard` | gate-conditional | 80% / 90% | 81,11% / 88,64% | 0,00% / 1,04% harga |
+| `weighted_hard` | global | 80% / 90% | 80,36% / 89,06% | 1,33% / 3,43% harga |
+| **`weighted_hard`** | **per komoditas** | **80% / 90%** | **81,99% / 90,25%** | **1,02% / 2,24% harga** |
+| `weighted_hard` | gate-conditional | 80% / 90% | 79,07% / 88,14% | 0,28% / 1,47% harga |
+
+Varian **per komoditas** terbaik: coverage paling dekat nominal pada level 90% sekaligus interval jauh lebih sempit daripada global, karena lebar menyesuaikan volatilitas (kuantil 90% cabai rawit ±4,79% harga, daging sapi ±0,04%). Caveat jujur: interval 80% komoditas sangat stabil menyusut menjadi titik (>80% residual kalibrasi persis nol akibat persistensi), coverage hari gate aktif di bawah nominal (~85% pada level 90%) dan cabai under-coverage sementara komoditas stabil over-coverage — residual validation lebih berat di hari/komoditas volatil daripada kalibrasi train (drift); jaminan conformal bersifat marginal, bukan bersyarat. Detail: `reports/panel_stage8_summary.md`.
+
+### 14.10 Tahap 9 — Sistem Prediksi H+1 yang Bisa Dipakai
+
+- **Model utama `calibrated_hard`** (satu-satunya lulus kriteria Tahap 7) dan **sekunder `weighted_hard`**, dilatih final pada train+validation observed (**70.224 baris**, `target_date ≤ 2025-07-02`). Periode test sengaja **tidak** dipakai training agar klaim test satu kali Tahap 4 tidak terkontaminasi; bukti performa model dua tahap tetap validation-only Tahap 6–8.
+- **Inferensi** (`src/panel_predict.py`): validasi input ketat (tepat 60 deret, kalender harian kontinu, tanggal basis konsisten antar-deret, riwayat ≥ 40 hari, tanpa NaN, harga > 0), fitur persis pipeline Tahap 2, output per deret: harga hari ini, probabilitas berubah mentah & terkalibrasi, status gate, prediksi harga besok, perubahan prediksi (%), interval conformal per komoditas 80%/90%, dan flag peringatan dini (gate aktif + kenaikan prediksi > ambang, default 2%).
+- **CLI** `scripts/predict_next_day.py` (direktori CSV mentah per komoditas atau panel long; `--demo`, `--model`, `--retrain`; latih otomatis bila artefak belum ada) dan **dashboard** `streamlit_panel/app_live.py` (filter komoditas/provinsi, slider ambang peringatan, kartu peringatan dini, tabel 60 deret, grafik probabilitas, panel monitoring). Results Explorer lama `streamlit_panel/app.py` tidak diubah dan tetap jalan.
+- **Demo** (`reports/stage9_demo_predictions.csv`): basis data historis terakhir **2026-02-12 → target 2026-02-13**, berlabel demo, **bukan** umpan live dan bukan evaluasi performa. Gate aktif **19/60** (cabai merah 4, cabai rawit 4, bawang merah 3, daging ayam 3, telur ayam 3, bawang putih 2; beras/gula pasir/minyak goreng/daging sapi 0), kenaikan prediksi terbesar +0,94% sehingga peringatan dini 0 pada ambang 2%.
+- **Simulasi monitoring drift** (`reports/stage9_monitoring.csv`): sistem dilatih hanya sebelum jendela 90 hari terakhir validation (target 2025-04-04 s.d. 2025-07-02, 86 hari observed/deret). `calibrated_hard`: drift flag (kalah naif) **5/60**, menang 28/60, mean +1,63%. `weighted_hard`: drift flag **10/60**, menang 18/60, mean +1,30%. Ini simulasi walk-forward historis, bukan monitoring live.
+- Artefak model tersimpan lokal gitignored di `data/processed/models_stage9/` (`system.pkl` + `metadata.json`), tidak di-commit. Detail: `reports/panel_stage9_summary.md`.
+
+### 14.11 Cara Menjalankan Tahap 6–9
 
 ```bash
-python scripts/run_panel_stage6.py
-python scripts/run_panel_stage7.py
-python scripts/run_panel_stage8.py
-python scripts/run_panel_stage9.py            # latih sistem final + demo + monitoring
-python scripts/predict_next_day.py --demo     # CLI prediksi H+1 dari data lokal
+python -m unittest discover -s tests -v        # seluruh unit test panel
+python scripts/run_panel_stage6.py             # eksperimen dua tahap
+python scripts/run_panel_stage7.py             # penyempurnaan gating
+python scripts/run_panel_stage8.py             # interval conformal
+python scripts/run_panel_stage9.py             # latih sistem final + demo + monitoring
+python scripts/predict_next_day.py --demo      # CLI prediksi H+1 dari data lokal
 python scripts/predict_next_day.py --input-dir <dir_csv_mentah> --output prediksi.csv
-streamlit run streamlit_panel/app_live.py     # dashboard prediksi H+1
-streamlit run streamlit_panel/app.py          # Results Explorer lama (tetap jalan)
+python scripts/predict_next_day.py --input-csv <panel_long.csv> --model weighted_hard
+streamlit run streamlit_panel/app_live.py      # dashboard prediksi H+1
+streamlit run streamlit_panel/app.py           # Results Explorer (artefak laporan)
 ```
 
-Artefak model Tahap 9 tersimpan lokal gitignored di `data/processed/models_stage9/` (tidak di-commit). Ringkasan tiap tahap: `reports/panel_stage6_summary.md` s.d. `reports/panel_stage9_summary.md`.
+Data mentah panel tidak di-commit; script mengharapkan CSV per komoditas pasar tradisional di jalur data lokal proyek (lihat ringkasan tiap tahap di `reports/panel_stage*_summary.md`).
+
+### 14.12 Struktur Tambahan Panel 10×6
+
+```
+src/
+├── panel_data.py          # Tahap 1: panel 60 deret + baseline naif
+├── panel_features.py      # Tahap 2: feature engineering anti-leakage
+├── panel_models.py        # Tahap 3-4: strategi local/global/per-commodity/hybrid
+├── panel_two_stage.py     # Tahap 6: klasifikator perubahan + gating
+├── panel_stage7.py        # Tahap 7: soft/weighted/calibrated variants
+├── panel_conformal.py     # Tahap 8: split conformal per komoditas
+└── panel_predict.py       # Tahap 9: training final, inferensi, monitoring
+scripts/
+├── build_panel_stage1.py / build_panel_stage2.py
+├── run_panel_stage3.py / run_panel_stage4.py
+├── run_panel_stage6.py / run_panel_stage7.py
+├── run_panel_stage8.py / run_panel_stage9.py
+└── predict_next_day.py    # CLI prediksi H+1
+streamlit_panel/
+├── app.py                 # Results Explorer (Tahap 5)
+├── app_live.py            # Dashboard prediksi H+1 (Tahap 9)
+└── requirements.txt
+reports/
+├── panel_stage1_summary.md ... panel_stage4_summary.md
+├── panel_stage6_summary.md ... panel_stage9_summary.md
+└── stage7_*.csv / stage8_*.csv / stage9_*.csv / two_stage_*.csv
+tests/                     # unit test per tahap panel
+```
+
+### 14.13 Keterbatasan Pengembangan Panel
+
+- **Bukti model dua tahap masih validation-only.** Test Tahap 4 sudah dibuka satu kali untuk strategi pra-terdaftar saat itu; model dua tahap, kalibrasi, dan interval conformal belum diuji pada periode yang belum dilihat. Klaim keunggulan atas `selective_hybrid` secara keseluruhan menunggu evaluasi periode baru.
+- **Data sumber terimputasi.** File berasal dari `Cleaned_After_Imputation` dan mengandung 1.126 nilai pecahan (92–127 per komoditas di 6 provinsi Jawa) dengan metode imputasi penyedia yang tidak terdokumentasi; data tidak dapat diklaim murni mentah.
+- **Asumsi spasial.** Fitur antar-provinsi mengasumsikan harga 5 provinsi Jawa lain pada hari $t$ sudah tersedia saat memprediksi $t+1$; ketersediaan data hari yang sama pada pemakaian nyata perlu diverifikasi.
+- **Median improvement kecil.** Keunggulan model dua tahap ada pada mean, jumlah deret menang, MAPE, dan MASE; median baru +0,04% (`calibrated_hard`) karena deret stabil memang praktis tidak dapat dikalahkan dari naif.
+- **Drift dan coverage bersyarat.** Coverage interval hari gate aktif dan komoditas volatil di bawah nominal; threshold gate dan kuantil conformal dapat bergeser antar-periode sehingga monitoring/retraining berkala diperlukan.
+- **Belum live.** Belum ada umpan data otomatis; input masih CSV yang diperbarui manual, demo memakai data historis terakhir, dan monitoring masih simulasi historis.
+- **Dashboard belum teruji visual.** `streamlit_panel/app_live.py` terverifikasi sintaks dan logika; render visual belum diuji di lingkungan eksperimen karena Streamlit tidak terpasang di venv tersebut.
+- **Reproduksibilitas XGBoost.** Angka dapat bergeser kecil antar-mesin meski `n_jobs=1` dan seed tetap; angka resmi adalah artefak ter-commit di `reports/`.
+- **Cakupan.** Hanya pasar tradisional, 6 provinsi Jawa, horizon H+1; fitur cuaca belum diablasi pada panel.
+
+---
+
+## 15. Referensi Pengembangan Panel 10×6
+
+Jurnal dan prosiding yang benar-benar menopang desain, protokol, dan interpretasi pengembangan panel (Bagian 14). Format APA 7 ringkas; DOI dicantumkan bila tersedia.
+
+### 15.1 Metodologi forecasting dan evaluasi
+
+- Chen, T., & Guestrin, C. (2016). XGBoost: A scalable tree boosting system. *Proceedings of the 22nd ACM SIGKDD International Conference on Knowledge Discovery and Data Mining*, 785–794. https://doi.org/10.1145/2939672.2939785 — metode asli XGBoost untuk regresor dan klasifikator.
+- Hewamalage, H., Ackermann, K., & Bergmeir, C. (2023). Forecast evaluation for data scientists: Common pitfalls and best practices. *Data Mining and Knowledge Discovery, 37*, 788–832. https://doi.org/10.1007/s10618-022-00894-5 — sandaran split kronologis, benchmark naif, dan pilihan metrik.
+- Hyndman, R. J., & Koehler, A. B. (2006). Another look at measures of forecast accuracy. *International Journal of Forecasting, 22*(4), 679–688. https://doi.org/10.1016/j.ijforecast.2006.03.001 — definisi MASE untuk membandingkan 60 deret berskala berbeda.
+- Kadir, D. H., Khalil, D. M., & Khudhur, A. M. (2026). Forecasting multivariate time series: A comparison of machine learning, statistical and deep learning models. *Forecasting, 8*(4), 73. https://doi.org/10.3390/forecast8040073 — XGBoost terbaik numerik tetapi tidak signifikan mengalahkan naif; sandaran klaim persistensi yang jujur.
+- Kapoor, S., & Narayanan, A. (2023). Leakage and the reproducibility crisis in machine-learning-based science. *Patterns, 4*(9), 100804. https://doi.org/10.1016/j.patter.2023.100804 — taksonomi leakage; justifikasi protokol forward-fill saja dan test dikunci.
+- Makridakis, S., Petropoulos, F., & Spiliotis, E. (2022). The M5 competition: Conclusions. *International Journal of Forecasting, 38*(4), 1576–1582. https://doi.org/10.1016/j.ijforecast.2022.04.006 — metode global ML/gradient boosting pada data harian, dengan catatan overfitting.
+- Montero-Manso, P., & Hyndman, R. J. (2021). Principles and algorithms for forecasting groups of time series: Locality and globality. *International Journal of Forecasting, 37*(4), 1632–1653. https://doi.org/10.1016/j.ijforecast.2021.03.004 — teori local vs global di balik perbandingan 60 model lokal, 1 model global, 10 model per komoditas.
+- Petropoulos, F., et al. (2022). Forecasting: Theory and practice. *International Journal of Forecasting, 38*(3), 705–871. https://doi.org/10.1016/j.ijforecast.2021.11.001 — kerangka umum preprocessing, evaluasi, dan benchmarking.
+
+### 15.2 Model dua tahap, intermittent, interval, dan drift
+
+- Hovakimyan, G., & Bravo, J. M. (2024). Evolving strategies in machine learning: A systematic review of concept drift detection. *Information, 15*(12), 786. https://doi.org/10.3390/info15120786 — concept drift/non-stasioneritas; sandaran simulasi monitoring dan kebutuhan retraining.
+- Kapucugil Ikiz, A., & Halil Utma, G. (2023). Combined forecasts of intermittent demand for stock-keeping units (SKUs). *World Journal of Applied Economics, 9*(1), 1–31. https://doi.org/10.22440/wjae.9.1.1 — tinjauan Croston/SBA/TSB dan klasifikasi pola intermiten; pembingkaian harga harian sebagai deret intermiten.
+- Muşat, F., & Căbuz, S. (2026). Switch-Hurdle: A MoE encoder with AR hurdle decoder for intermittent demand forecasting. *arXiv:2602.22685*. **Preprint, belum peer-reviewed.** — hurdle head yang memisahkan klasifikasi probabilitas kejadian dari regresi kondisional; analog modern terdekat arsitektur dua tahap proyek ini.
+- Rožanec, J. M., & Mladenić, D. (2021). Reframing demand forecasting: A two-fold approach for lumpy and intermittent demand. *arXiv:2103.13812*. **Preprint, belum peer-reviewed.** — dua model terpisah untuk kejadian dan ukuran; mendukung pilihan klasifikator global.
+- Safitri, W. O. R., Afendi, F. M., & Susetyo, B. (2025). Prediction intervals in machine learning: Residual bootstrap and quantile regression for cash flow analysis. *BAREKENG, 19*(3), 1625–1636. https://doi.org/10.30598/barekengvol19iss3pp1625-1636 — rujukan interval prediksi gradient boosting; proyek ini memakai split conformal untuk jaminan coverage marginal finite-sample.
+- Şenel, U. T., Arıcı, N., Narin, M., & Polat, H. (2026). From feature selection to forecasting: A two-stage hybrid framework for food price prediction using economic indicators in Türkiye. *Sustainability, 18*(1), 503. https://doi.org/10.3390/su18010503 — "dua tahap" di sini berarti seleksi fitur lalu forecasting, **berbeda** dari dua tahap deteksi perubahan proyek ini; mendukung protokol split kronologis dan fitur selisih.
+- Teunter, R. H., Syntetos, A. A., & Babai, M. Z. (2011). Intermittent demand: Linking forecasting to inventory obsolescence. *European Journal of Operational Research, 214*(3), 606–615. https://doi.org/10.1016/j.ejor.2011.05.018 — metode TSB, landasan klasik dekomposisi probabilitas kejadian × ukuran kejadian yang diadaptasi model dua tahap.
+
+### 15.3 Harga pangan, Indonesia, dan SDG 2.c
+
+- Davenport, F. M., et al. (2021). Sending out an SOS: Using start of rainy season indicators for market price forecasting to support famine early warning. *Environmental Research Letters, 16*(8), 084050. https://doi.org/10.1088/1748-9326/ac15cc — framing peringatan dini dan heterogenitas regional untuk SDG 2.c.
+- Ericko, T., Lauro, M. D., Winatar, A., & Handhayani, T. (2024). An analysis and forecasting the foodstuffs prices in Surabaya traditional market using LSTM. *Jurnal CoreIT, 10*(2), 34–42. https://doi.org/10.24014/coreit.v10i2.27855 — pasar tradisional Surabaya; memakai interpolasi nilai hilang (kontras protokol anti-leakage proyek ini).
+- Matondang, M. R., Krisnamurthi, B., & Herawati. (2024). Price fluctuations and volatility of national strategic food commodities in Indonesia. *Agrisocionomics, 8*(1), 134–146. https://doi.org/10.14710/agrisocionomics.v8i1.17753 — volatilitas cabai/bawang naik kuartal II (Ramadan); mendukung fitur dekat hari raya.
+- Mutiara, T., Al Arif, M. N. R., & Anwar, M. (2025). The rising food prices in Ramadan and its impact on inflation. *Signifikan: Jurnal Ilmu Ekonomi, 14*(2), 407–422. https://doi.org/10.15408/sjie.v14i2.46417 — 10 komoditas strategis PIHPS naik sebelum/selama/sesudah Ramadan.
+- Pardede, J., Setyaningrum, A. P., Premitasari, M., & Al-Fadhlih, M. I. (2025). Impact of feature engineering on XGBoost model for forecasting cayenne pepper prices. *Scientific Journal of Informatics, 12*(4), 651–664. https://doi.org/10.15294/sji.v12i4.32157 — XGBoost cabai rawit harian PIHPS; sandaran desain fitur.
+- Permana, J., Sujana, R. N., Komala, K. P., & Dwiyanto, B. (2026). Prediksi harga cabai rawit menggunakan LGBM, Random Forest, dan XGBoost. *Jurnal Ilmu Komputer dan Sistem Informasi, 14*(1). https://doi.org/10.24912/7nbfrp18 — paling sebanding: cabai rawit harian PIHPS, H+1, TimeSeriesSplit; memakai backward fill (kontras protokol proyek ini).
+- Persada, R., Subagyo, & Wibowo, B. S. (2026). Regional heterogeneity in rice prices in Indonesia: A province-level panel study of surplus and deficit areas. *Frontiers in Sustainable Food Systems, 10*, 1844670. https://doi.org/10.3389/fsufs.2026.1844670 — panel provinsi; heterogenitas surplus/defisit untuk implikasi kebijakan.
+- Theofilou, A., Nastis, S. A., Michailidis, A., Bournaris, T., & Mattas, K. (2025). Predicting prices of staple crops using machine learning: A systematic review of studies on wheat, corn, and rice. *Sustainability, 17*(12), 5456. https://doi.org/10.3390/su17125456 — review sistematis ML harga pangan pokok.
+- Theresia, Ikhsan, Kacaribu, & Sumarto. (2025). Spillover effect of food producer price volatility in Indonesia. *Economies, 13*(9), 256. https://doi.org/10.3390/economies13090256 — Jawa sebagai pemancar volatilitas; justifikasi fokus Jawa dan fitur spasial antar-provinsi.
+- Zhao, T., Chen, G., Suraphee, S., Phoophiwfa, T., & Busababodhin, P. (2025). A hybrid TCN-XGBoost model for agricultural product market price forecasting. *PLOS One, 20*(5), e0322496. https://doi.org/10.1371/journal.pone.0322496 — peran nonlinier XGBoost pada harga produk pertanian.
